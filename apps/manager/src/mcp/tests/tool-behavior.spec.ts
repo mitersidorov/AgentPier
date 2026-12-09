@@ -26,6 +26,7 @@ describe('MCP focused tool behavior', () => {
     applications as any,
     {} as any,
     tasks as any,
+    {} as any,
   );
 
   const call = async (name: string, args: object) => {

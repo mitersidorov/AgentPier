@@ -5,7 +5,8 @@ type Skill = { path: string; content: string };
 
 // Select from the profile's versioned skill catalog, never from unrelated profiles.
 export function selectSkills(skills: Skill[], requested?: string[]) {
-  if (!requested?.length) return skills;
+  if (requested === undefined) return skills;
+  if (!requested.length) return [];
   const byName = new Map(skills.map((skill) => [basename(dirname(skill.path)), skill]));
   const missing = requested.filter((name) => !byName.has(name));
   if (missing.length) throw new Error(`Selected skills are not declared by the profile: ${missing.join(', ')}`);

@@ -5,6 +5,22 @@ Each entry is tagged with the branch it was made on.
 
 ---
 
+## [0.3.0] — 2026-12-09
+
+### Added
+- Event-based MCP waiting, compact task search, and observed Codex token statistics.
+- Token Usage dashboard, project application ports, Code Reviewer and QA Engineer profiles.
+- Application version display in the dashboard footer, dashboard status, and MCP metadata.
+
+### Updated
+- Detached-session recovery, active-agent counts, profile instructions, and Token Usage presentation.
+- Human-facing README and product-module guides; distinct C4 Context and Container diagrams with rendered PNGs.
+
+### Fixed
+- Event waiting reports completed follow-up turns after the original assignment has an orchestrator outcome.
+
+---
+
 ## [delivery-workflow] — 2026-07-08
 
 ### Added

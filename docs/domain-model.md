@@ -14,9 +14,10 @@ Project
     └── Subtasks → Codex sessions → messages, branches and results
 
 Stack profiles and their versioned instructions/skills
-├── Backend NestJS
-└── Frontend Angular (more profiles can be added by directory)
+├── Backend NestJS / Frontend Angular
+└── Code Reviewer / QA Engineer (more profiles can be added by directory)
 Backup journal → compressed object in the configured S3-compatible bucket
+Codex token sessions → incremental token samples and file cursors
 ```
 
 Current record kinds include `project`, `app`, `repository`, `agent-profile`, `instruction`, `skill`, `memory`, `task`, `subtask`, `session`, `agent-message`, `agent-event`, and `backup`. A project may have multiple applications and multiple repositories. An application can refer to its repository through `repositoryId`; the repository stores its local path and optional Git remote URL.
@@ -29,13 +30,17 @@ Project instructions are separate `instruction` records, classified as `architec
 
 ## Instruction loading
 
-The source of truth is `agents/<profile>/AGENTS.md`, the profile's `agents/<profile>/skills/<skill>/SKILL.md` files, `orchestrator/instructions.md`, and project instruction records. `AgentProfileService` reads the selected profile and its declared nested skills on each launch, then hashes their contents. The orchestrator adds project constraints and confirmed memory to the new session's developer instructions. The two initial profile directories are `backend-nestjs` and `frontend-angular`; each profile is reusable across projects with the corresponding stack. New profiles are discovered from their own directory without Manager business-logic changes.
+The source of truth is `agents/<profile>/AGENTS.md`, the profile's `agents/<profile>/skills/<skill>/SKILL.md` files, `orchestrator/instructions.md`, and confirmed project instruction records. `AgentProfileService` reads a selected profile and its skills on launch, then hashes their contents. Selected or default skills are injected into a fresh session; optional skills need not be loaded for every task. The current profiles are `backend-nestjs`, `frontend-angular`, `code-reviewer`, and `qa-engineer`. They are reusable across projects. New profiles are discovered from their own directory.
 
 ## Local paths and Git
 
 Project, application, and repository records store absolute Mac paths. The Manager validates that paths exist, resolves symlinks, and requires application/repository paths to remain within the registered project root. Docker does not mount the checkout. The Mac app-server resolves the same path passed in `thread/start`, `turn/start`, and `command/exec`.
 
-Analysis uses the app-server read-only sandbox. Each executable approved step must name the user's target branch. Execution only runs when that branch is already checked out; Manager never infers, creates, or switches branches. It preserves checked-out files and serializes steps sharing one repository. Git commands run through the app-server on the host. The Manager reports branch/status/diff; it does not commit or push. Remote clone creation and GitHub MCP operations are not implemented in this local MVP.
+Analysis uses the app-server read-only sandbox. Each executable approved step must name the user's target branch. If that exact branch already exists but is not checked out, the assigned agent selects it while preserving existing changes; it does not choose a substitute or create a missing branch without asking. AgentPier does not impose an execution queue or artificial limit on parallel agents. Host Git commands run through the app-server. Manager can report branch/status/diff; authorized agents may perform only explicitly approved release operations with available host tools and permissions. Remote clone creation is not implemented.
+
+## Token usage tables
+
+`codex_token_sessions` stores one row per observed Codex session and its latest cumulative counters and available project/agent attribution. `codex_token_samples` stores positive increments at observation times for period charts. `codex_token_cursors` stores per-file read positions so collection can resume after Manager restarts. Cached input and reasoning tokens are components of input and output, not extra totals. These tables are separate from `manager_records` because they hold time-series statistics rather than task records. See [Token Usage](../apps/manager/src/token-usage/README.md).
 
 ## Backup records
 

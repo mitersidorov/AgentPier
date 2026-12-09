@@ -5,6 +5,9 @@ import { CodexAppServerService } from '../../integrations/codex/services/codex-a
 import { ManagerService } from '../../manager/services/manager.service';
 import { DashboardRecordsQueryDto } from '../dto/dashboard-records-query.dto';
 import { DashboardRecordParamsDto } from '../dto/dashboard-record-params.dto';
+import { TokenUsageService } from '../../token-usage/services/token-usage.service';
+import { TokenUsageQueryDto } from '../../token-usage/dto/token-usage-query.dto';
+import { AGENTPIER_VERSION } from '../../common/version';
 
 @Controller('dashboard')
 export class DashboardController {
@@ -13,6 +16,7 @@ export class DashboardController {
     private readonly codex: CodexAppServerService,
     private readonly profiles: AgentProfileService,
     private readonly backups: BackupService,
+    private readonly tokenUsage: TokenUsageService,
   ) {}
 
   @Get('status') async systemStatus() {
@@ -22,6 +26,7 @@ export class DashboardController {
       this.backups.storageStatus(),
     ]);
     return {
+      version: AGENTPIER_VERSION,
       database,
       mcp: { ready: true, transport: 'Streamable HTTP', path: '/mcp' },
       appServer,
@@ -39,5 +44,9 @@ export class DashboardController {
 
   @Get('agents') agents() {
     return this.profiles.list();
+  }
+
+  @Get('token-usage') tokenUsageSummary(@Query() query: TokenUsageQueryDto) {
+    return this.tokenUsage.summary(query);
   }
 }

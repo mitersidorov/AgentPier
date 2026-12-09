@@ -69,6 +69,7 @@ export class AgentProfileService {
       profilePath,
       profile,
       skills,
+      defaultSkillNames: declaredSkills || skills.map((skill) => skill.path.split('/').at(-2)!).filter(Boolean),
       version: createHash('sha256').update(material.join('\n')).digest('hex'),
       defaultModel: typeof configured?.defaultModel === 'string' ? configured.defaultModel : null,
       defaultReasoningEffort:

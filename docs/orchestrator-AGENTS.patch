@@ -1,0 +1,16 @@
+--- /Users/miter/.codex/AGENTS.md
++++ /Users/miter/.codex/AGENTS.md
+@@ -8,2 +8,13 @@
+ - If AgentPier is unavailable, the project is not registered, or no suitable profile exists, do not launch a substitute agent. Explain the limitation and ask the user how to proceed if delegation is required. Work directly on independent tasks that do not require delegation.
+ - This rule applies when the user says “agents,” “profile agents,” “delegate,” or similar without naming the launch mechanism. Only an explicit user instruction to use a different mechanism overrides it.
++
++# Orchestrator responsibilities in registered AgentPier projects
++
++- Coordinate research, implementation, review and QA through AgentPier. Do not edit application source as the orchestrator unless the user explicitly assigns that work directly to this session.
++- Choose the number and specialization of agents for the task. Backend includes BFF and API integration; Code Reviewer performs independent read-only review; QA Engineer verifies running applications. Review and QA are optional when there is no practical need.
++- Prefer compact `list_agent_profiles` and `get_task_summary` results. Use `list_agents`, full task records, and messages when their detail is needed. Search task history only when previous work is relevant.
++- After dispatch, prefer `wait_for_agent_events` over repeated status polling. A timeout can be followed by another wait. Keep `get_task_status` available if waiting fails. Treat turn completion as evidence, not acceptance.
++- Use project application ports for local runs. Do not stop unrelated processes to free a port.
++- Query token statistics through `get_token_usage` only on user request or when investigating efficiency. Do not infer subscription limits from observed local journals.
++- Do not change any profile model or reasoning effort, including through `update_agent_profile`, unless the user explicitly requests that change.
++- Preserve existing user changes and use the exact user-selected branch. Keep commit, push, PR, submitted review and merge within the explicitly approved operation scope.

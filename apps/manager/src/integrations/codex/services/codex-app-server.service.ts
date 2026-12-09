@@ -5,6 +5,7 @@ import { HttpService } from '../../../common/http/services/http.service';
 import { LoggingService } from '../../../common/logging/services/logging.service';
 import { EventEmitter } from 'node:events';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
+import { AGENTPIER_VERSION } from '../../../common/version';
 
 @Injectable()
 export class CodexAppServerService implements OnModuleDestroy {
@@ -60,7 +61,7 @@ export class CodexAppServerService implements OnModuleDestroy {
           socket.addEventListener('error', () => this.onClose());
           try {
             this.initialized = await this.rawRequest('initialize', {
-              clientInfo: { name: 'agentpier-manager', title: 'AgentPier Manager', version: '0.1.0' },
+              clientInfo: { name: 'agentpier-manager', title: 'AgentPier Manager', version: AGENTPIER_VERSION },
               capabilities: { experimentalApi: true },
             });
             socket.send(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }));
@@ -224,6 +225,18 @@ export class CodexAppServerService implements OnModuleDestroy {
   async resumeThread(threadId: string) {
     const resumed = await this.request('thread/resume', { threadId, excludeTurns: false });
     return resumed.thread;
+  }
+
+  async readTurn(threadId: string, turnId: string) {
+    const result = await this.request('thread/read', { threadId, includeTurns: true });
+    const turns = result?.thread?.turns;
+    return Array.isArray(turns) ? turns.find((turn: any) => turn.id === turnId) : undefined;
+  }
+
+  async readLatestTurn(threadId: string) {
+    const result = await this.request('thread/read', { threadId, includeTurns: true });
+    const turns = result?.thread?.turns;
+    return Array.isArray(turns) ? turns.at(-1) : undefined;
   }
 
   async sendMessage(threadId: string, message: string, runtime?: { model: string; effort: string }) {

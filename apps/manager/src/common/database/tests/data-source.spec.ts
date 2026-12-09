@@ -15,7 +15,15 @@ describe('Development migration discovery', () => {
 
     expect(source.isInitialized).toBe(false);
     expect(source.options.synchronize).toBe(false);
-    expect(source.entityMetadatas.map((metadata) => metadata.tableName)).toEqual(['manager_records']);
-    expect(source.migrations.map((migration) => migration.name)).toEqual(['CreateManagerRecords1762900000000']);
+    expect(source.entityMetadatas.map((metadata) => metadata.tableName).sort()).toEqual([
+      'codex_token_cursors',
+      'codex_token_samples',
+      'codex_token_sessions',
+      'manager_records',
+    ]);
+    expect(source.migrations.map((migration) => migration.name).sort()).toEqual([
+      'CreateCodexTokenUsage1790000000000',
+      'CreateManagerRecords1762900000000',
+    ]);
   });
 });

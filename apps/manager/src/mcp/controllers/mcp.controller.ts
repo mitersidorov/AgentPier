@@ -32,6 +32,11 @@ import { DispatchAssignmentDto, RecordAssignmentOutcomeDto } from '../../tasks/d
 import { RecordTaskStatusDto } from '../../tasks/dto/record-task-status.dto';
 import { DispatchAnalysisDto } from '../../tasks/dto/dispatch-analysis.dto';
 import { BeginExecutionDto } from '../../tasks/dto/begin-execution.dto';
+import { WaitAgentEventsDto } from '../../tasks/dto/wait-agent-events.dto';
+import { SearchTasksDto } from '../../tasks/dto/search-tasks.dto';
+import { TokenUsageService } from '../../token-usage/services/token-usage.service';
+import { TokenUsageQueryDto } from '../../token-usage/dto/token-usage-query.dto';
+import { AGENTPIER_VERSION } from '../../common/version';
 
 const taskPlanSchema = {
   type: 'object',
@@ -151,6 +156,7 @@ const applicationDataSchema = {
     description: { type: 'string', maxLength: 20000 },
     path: { type: 'string', minLength: 1, maxLength: 4096 },
     repositoryId: { type: 'string', format: 'uuid' },
+    localPort: { type: 'integer', minimum: 1, maximum: 65535 },
     remoteUrl: { type: 'string', maxLength: 2048 },
   },
   minProperties: 1,
@@ -165,6 +171,7 @@ const appDataSchema = {
     description: { type: 'string', maxLength: 20000 },
     path: { type: 'string', minLength: 1, maxLength: 4096 },
     repositoryId: { type: 'string', format: 'uuid' },
+    localPort: { type: 'integer', minimum: 1, maximum: 65535 },
   },
   minProperties: 1,
   additionalProperties: false,
@@ -305,6 +312,12 @@ const tools: McpTool[] = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
+    name: 'list_agent_profiles',
+    description: 'List compact agent profile names, models, effort, versions, and skill names',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'list_models',
     description: 'List models available from the live Codex app-server model catalog',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -317,7 +330,7 @@ const tools: McpTool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        role: { type: 'string', enum: ['backend-nestjs', 'frontend-angular'] },
+        role: { type: 'string', enum: ['backend-nestjs', 'frontend-angular', 'code-reviewer', 'qa-engineer'] },
         model: { type: 'string', minLength: 1, maxLength: 255 },
         defaultReasoningEffort: { type: 'string', minLength: 1, maxLength: 40 },
       },
@@ -451,6 +464,59 @@ const tools: McpTool[] = [
     inputSchema: { type: 'object', properties: { taskId: { type: 'string', format: 'uuid' } }, required: ['taskId'] },
   },
   {
+    name: 'get_task_summary',
+    description: 'Get compact task, assignment, and session status; may reconnect detached Codex sessions',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    inputSchema: { type: 'object', properties: { taskId: { type: 'string', format: 'uuid' } }, required: ['taskId'] },
+  },
+  {
+    name: 'search_tasks',
+    description: 'Search project task titles, descriptions, decisions, and assignment outcomes; return compact matches',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', format: 'uuid' },
+        query: { type: 'string', maxLength: 200 },
+        applicationId: { type: 'string', format: 'uuid' },
+        status: {
+          type: 'string',
+          enum: [
+            'pending_action',
+            'analysis_running',
+            'analysis_complete',
+            'plan_draft',
+            'approved',
+            'executing',
+            'review_ready',
+            'completed',
+            'blocked',
+            'cancelled',
+          ],
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'wait_for_agent_events',
+    description:
+      'Wait up to 45 seconds for agent completion, interruption, error, or a pending question; returns compact events',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', format: 'uuid' },
+        taskId: { type: 'string', format: 'uuid' },
+        sessionIds: { type: 'array', items: { type: 'string', format: 'uuid' } },
+        after: { type: 'string', format: 'date-time' },
+        timeoutSeconds: { type: 'integer', minimum: 1, maximum: 45 },
+      },
+      required: ['projectId'],
+    },
+  },
+  {
     name: 'get_agent_messages',
     description: 'Read agent questions, streamed messages and user replies',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -582,6 +648,24 @@ const tools: McpTool[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'get_token_usage',
+    description: 'Get compact observed Codex token totals, categories, trends, projects, agents, models, and sessions',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        from: { type: 'string', format: 'date-time' },
+        to: { type: 'string', format: 'date-time' },
+        projectId: { type: 'string', format: 'uuid' },
+        applicationId: { type: 'string', format: 'uuid' },
+        agentRole: { type: 'string', maxLength: 64 },
+        category: { type: 'string', enum: ['orchestrator', 'managed_agent', 'other'] },
+        model: { type: 'string', maxLength: 255 },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+    },
+  },
 ];
 
 for (const tool of tools) tool.inputSchema.additionalProperties ??= false;
@@ -597,6 +681,7 @@ export class McpController {
     private readonly applications: ApplicationService,
     private readonly memory: MemoryService,
     private readonly tasks: TaskService,
+    private readonly tokenUsage: TokenUsageService,
   ) {}
 
   @Post()
@@ -614,7 +699,7 @@ export class McpController {
         result: {
           protocolVersion: message.params?.protocolVersion || '2025-03-26',
           capabilities: { tools: {} },
-          serverInfo: { name: 'agentpier-manager', version: '0.2.0' },
+          serverInfo: { name: 'agentpier-manager', version: AGENTPIER_VERSION },
         },
       });
     if (message.method === 'notifications/initialized') return response.status(202).send();
@@ -652,6 +737,7 @@ export class McpController {
       delete_project: DeleteProjectDto,
       manage_applications: ManageApplicationsDto,
       list_agents: EmptyToolArgumentsDto,
+      list_agent_profiles: EmptyToolArgumentsDto,
       list_models: EmptyToolArgumentsDto,
       update_agent_profile: UpdateAgentProfileDto,
       get_project_context: ProjectContextQueryDto,
@@ -663,6 +749,9 @@ export class McpController {
       execute_task: BeginExecutionDto,
       complete_task_from_evidence: CompleteTaskFromEvidenceDto,
       get_task_status: TaskIdDto,
+      get_task_summary: TaskIdDto,
+      search_tasks: SearchTasksDto,
+      wait_for_agent_events: WaitAgentEventsDto,
       get_agent_messages: TaskIdDto,
       send_agent_message: SendAgentMessageDto,
       cancel_task: TaskIdDto,
@@ -675,6 +764,7 @@ export class McpController {
       record_assignment_outcome: RecordAssignmentOutcomeDto,
       backup_database: CreateBackupDto,
       get_backup_status: EmptyToolArgumentsDto,
+      get_token_usage: TokenUsageQueryDto,
     };
     const dtoType = dtoByTool[name];
     if (!dtoType) return args;
@@ -715,6 +805,16 @@ export class McpController {
         return this.applications.manage(args as unknown as ManageApplicationsDto);
       case 'list_agents':
         return this.profiles.list();
+      case 'list_agent_profiles':
+        return (await this.profiles.list()).map((profile) => ({
+          role: profile.role,
+          name: profile.name,
+          defaultModel: profile.defaultModel,
+          defaultReasoningEffort: profile.defaultReasoningEffort,
+          version: profile.version,
+          defaultSkills: profile.defaultSkillNames,
+          skills: profile.skills.map((skill) => skill.path.split('/').at(-2)),
+        }));
       case 'list_models':
         return this.codex.listModels();
       case 'update_agent_profile': {
@@ -754,6 +854,12 @@ export class McpController {
       }
       case 'get_task_status':
         return this.tasks.status(args.taskId);
+      case 'get_task_summary':
+        return this.tasks.summary(args.taskId);
+      case 'search_tasks':
+        return this.tasks.search(args as SearchTasksDto);
+      case 'wait_for_agent_events':
+        return this.tasks.waitForAgentEvents(args as WaitAgentEventsDto);
       case 'get_agent_messages':
         return this.tasks.messages(args.taskId);
       case 'send_agent_message':
@@ -785,6 +891,8 @@ export class McpController {
         );
       case 'get_backup_status':
         return this.backup.status();
+      case 'get_token_usage':
+        return this.tokenUsage.summary(args as TokenUsageQueryDto);
       default:
         throw new Error(`Unknown tool: ${name}`);
     }

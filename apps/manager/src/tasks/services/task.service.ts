@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ManagerService } from '../../manager/services/manager.service';
 import { TaskOrchestratorService } from '../../orchestration/services/task-orchestrator.service';
+import { WaitAgentEventsDto } from '../dto/wait-agent-events.dto';
+import { SearchTasksDto } from '../dto/search-tasks.dto';
 import { TaskPlanDto } from '../dto/task-plan.dto';
 import { DispatchAnalysisDto } from '../dto/dispatch-analysis.dto';
 
@@ -38,6 +40,36 @@ export class TaskService {
   }
   status(taskId: string) {
     return this.orchestration.status(taskId);
+  }
+  waitForAgentEvents(input: WaitAgentEventsDto) {
+    return this.orchestration.waitForAgentEvents(input);
+  }
+  search(input: SearchTasksDto) {
+    return this.records.searchTasks(input);
+  }
+  async summary(taskId: string) {
+    const { task, sessions, subtasks } = await this.orchestration.status(taskId);
+    return {
+      taskId: task.id,
+      projectId: task.projectId,
+      title: task.name,
+      status: task.data.status,
+      decision: String(task.data.statusDecision || '').slice(0, 500),
+      sessions: sessions.map((session: any) => ({
+        sessionId: session.id,
+        profile: session.data.profile,
+        status: session.data.status,
+        attached: session.data.attached,
+        threadId: session.data.threadId,
+        error: session.data.error || session.data.reconnectReason || null,
+      })),
+      assignments: subtasks.map((row: any) => ({
+        subtaskId: row.id,
+        title: row.data.title,
+        status: row.data.status,
+        outcome: String(row.data.orchestratorOutcome?.text || row.data.result || '').slice(0, 800),
+      })),
+    };
   }
   messages(taskId: string) {
     return this.orchestration.messages(taskId);

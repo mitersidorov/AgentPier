@@ -112,6 +112,60 @@
         border-radius: 15px;
         padding: 19px;
       }
+      .usage-section { --usage-orchestration: var(--green); --usage-agents: #0d9488; --usage-other: #bec8c4; }
+      .usage-block { margin-top: 14px; padding: 17px; background: #10161d; border: 1px solid var(--border); border-radius: 12px; }
+      .usage-block h3 { margin-bottom: 13px; font-size: 16px; }
+      .usage-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+      .usage-filters label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; }
+      .usage-filters select, .usage-filters input { width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: inherit; padding: 8px; font: inherit; }
+      .usage-filters .usage-date { display: none; }
+      .usage-filters.custom-range { grid-template-columns: repeat(6, minmax(0, 1fr)) auto; }
+      .usage-filters.custom-range .usage-date { display: grid; }
+      .usage-reset { height: 39px; background: var(--surface-raised); color: #f3f7f5; border: 1px solid var(--border); }
+      .usage-reset:hover { background: #344253; }
+      .usage-total { font-size: clamp(31px, 5vw, 46px); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
+      .usage-composition, .usage-project-track { display: flex; overflow: hidden; border-radius: 999px; background: var(--surface-raised); }
+      .usage-composition { height: 12px; margin: 17px 0; }
+      .usage-segment { height: 100%; min-width: 0; }
+      .usage-segment.orchestrator, .usage-agent-fill.orchestrator { background: var(--usage-orchestration); }
+      .usage-segment.managed_agent, .usage-agent-fill.managed_agent { background: var(--usage-agents); }
+      .usage-segment.other, .usage-agent-fill.other { background: var(--usage-other); }
+      .usage-category-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+      .usage-category-card { padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; }
+      .usage-category-card.orchestrator { border-color: var(--usage-orchestration); }
+      .usage-category-card span { display: block; color: var(--muted); font-size: 12px; }
+      .usage-category-card strong { display: block; font-size: 21px; line-height: 1.25; margin: 3px 0; }
+      .usage-category-card.orchestrator strong { color: var(--usage-orchestration); }
+      .usage-legend { display: flex; flex-wrap: wrap; gap: 13px; margin: -2px 0 15px; color: var(--muted); font-size: 12px; }
+      .usage-legend span { display: inline-flex; gap: 6px; align-items: center; }
+      .usage-swatch { width: 9px; height: 9px; border-radius: 2px; }
+      .usage-swatch.orchestrator { background: var(--usage-orchestration); }
+      .usage-swatch.managed_agent { background: var(--usage-agents); }
+      .usage-swatch.other { background: var(--usage-other); }
+      .usage-time-chart { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px; }
+      .usage-y-axis { height: 228px; display: flex; flex-direction: column; justify-content: space-between; color: var(--muted); font-size: 11px; text-align: right; }
+      .usage-time-plot { min-width: 0; height: 228px; display: flex; align-items: end; gap: 3px; border-bottom: 1px solid var(--border); background: linear-gradient(to bottom, var(--border) 1px, transparent 1px) 0 0 / 100% 50%; }
+      .usage-time-column { position: relative; height: 100%; min-width: 0; flex: 1; outline-offset: 2px; }
+      .usage-time-column:focus-visible { outline: 2px solid var(--green); }
+      .usage-stack { position: absolute; bottom: 0; width: 100%; display: flex; flex-direction: column-reverse; border-radius: 3px 3px 0 0; overflow: hidden; }
+      .usage-time-column:hover .usage-stack, .usage-time-column:focus-visible .usage-stack { filter: brightness(1.22); }
+      .usage-tooltip { position: absolute; z-index: 3; bottom: calc(100% + 5px); left: 50%; width: max-content; max-width: 220px; transform: translateX(-50%); padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #202b36; color: #f3f7f5; font-size: 11px; line-height: 1.45; box-shadow: 0 8px 25px #0008; opacity: 0; visibility: hidden; pointer-events: none; }
+      .usage-tooltip.start { left: 0; transform: none; }
+      .usage-tooltip.end { left: auto; right: 0; transform: none; }
+      .usage-time-column:hover .usage-tooltip, .usage-time-column:focus-visible .usage-tooltip { opacity: 1; visibility: visible; }
+      .usage-x-axis { margin: 5px 0 0 58px; display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 11px; }
+      .usage-row { margin-top: 15px; }
+      .usage-row:first-child { margin-top: 0; }
+      .usage-row-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 13px; }
+      .usage-row-head strong { font-size: 13px; }
+      .usage-row-head .orchestrator { color: var(--usage-orchestration); }
+      .usage-row-value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .usage-agent-track, .usage-project-track { height: 10px; margin-top: 7px; background: var(--surface-raised); border-radius: 999px; overflow: hidden; }
+      .usage-agent-fill { height: 100%; }
+      .usage-project-meta { margin-top: 5px; color: var(--muted); font-size: 12px; }
+      .usage-empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+      @media (max-width: 900px) { .usage-filters, .usage-filters.custom-range { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 520px) { .usage-filters, .usage-filters.custom-range { grid-template-columns: 1fr; } .usage-category-cards { grid-template-columns: 1fr; } .usage-row-head { flex-wrap: wrap; } }
       .health-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -202,16 +256,12 @@
         color: #bec8c4;
       }
       .agent-grid {
-        display: flex;
-        align-items: stretch;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
         gap: 12px;
-        overflow-x: auto;
-        padding: 2px 1px 10px;
-        scrollbar-color: #40554c #10161d;
       }
       .agent-card {
-        flex: 0 0 290px;
-        width: 290px;
+        width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -280,6 +330,8 @@
         border-radius: 10px;
         background: #10161d;
       }
+      .detail-app-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .detail-app-heading h3 { margin: 0; }
       .repo-link {
         color: var(--green-soft);
         overflow-wrap: anywhere;
@@ -452,7 +504,6 @@
         margin: 14px 0;
       }
       footer {
-        border-top: 1px solid var(--border);
         padding: 18px 0 28px;
         color: var(--muted);
         display: flex;
@@ -494,10 +545,7 @@
           align-items: start;
           flex-direction: column;
         }
-        .agent-card {
-          flex-basis: 260px;
-          width: 260px;
-        }
+        .agent-grid { grid-template-columns: 1fr; }
       }
     </style>
   </head>
@@ -547,10 +595,27 @@
         </div>
         <div id="agents" class="agent-grid"><div class="empty">Loading agent profiles…</div></div>
       </section>
+
+      <section class="section panel usage-section" aria-labelledby="usage-heading">
+        <div class="section-heading"><h2 id="usage-heading">Token Usage</h2></div>
+        <div class="usage-block" aria-labelledby="usage-filters-heading">
+          <h3 id="usage-filters-heading">Filters</h3>
+          <div class="usage-filters" id="usage-filters">
+            <label>Period<select id="usage-period"><option value="today">Today</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="all">All time</option><option value="custom">Custom range</option></select></label>
+            <label>Project<select id="usage-project"><option value="">All projects</option><option value="unassigned">Unassigned</option></select></label>
+            <label>Agent<select id="usage-agent"><option value="">All agents</option><option value="orchestrator">Orchestrator</option><option value="other">Other Codex sessions</option></select></label>
+            <label>Application<select id="usage-application"><option value="">All applications</option><option value="unassigned">Unassigned</option></select></label>
+            <label class="usage-date">From<input id="usage-from" type="date" /></label>
+            <label class="usage-date">To<input id="usage-to" type="date" /></label>
+            <button type="button" class="usage-reset" id="usage-reset">Reset</button>
+          </div>
+        </div>
+        <div id="usage-content" aria-live="polite"><div class="empty">Loading token usage…</div></div>
+      </section>
     </main>
 
     <footer>
-      <span>Created by <strong id="developer-name">Dimi Sidorov</strong></span
+      <span>Created by <strong id="developer-name">Dimi Sidorov</strong> · <span id="app-version">AgentPier</span></span
       ><span class="footer-links"
         ><a href="https://github.com/mitersidorov" target="_blank" rel="noopener noreferrer">GitHub profile</a
         ><a href="https://github.com/mitersidorov/AgentPier" target="_blank" rel="noopener noreferrer"
@@ -747,6 +812,8 @@
           document.getElementById('last-checked').textContent = `Updated ${new Date().toLocaleTimeString()}`;
           renderProjects();
           renderAgents();
+          updateUsageFilters();
+          if (!dashboardReady) { dashboardReady = true; refreshUsage(); }
         } catch (error) {
           dashboardLoadState = DashboardLoadState.markDashboardLoadFailure(dashboardLoadState);
           const failureView = DashboardLoadState.getDashboardFailurePresentation(
@@ -805,6 +872,152 @@
           .forEach((button) => button.addEventListener('click', () => openAgent(agents[Number(button.dataset.agent)])));
       }
 
+      const tokenNumber = (value) => new Intl.NumberFormat('en-US').format(Number(value || 0));
+      const compactTokens = (value) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(Number(value || 0));
+      const usageLabel = (record, fallback) => record?.name || record?.data?.name || fallback;
+      const usageAgentName = (role) => ({ 'backend-nestjs': 'Backend Developer', 'frontend-angular': 'Frontend Developer' })[role] || dashboard.agents.find((agent) => agent.role === role)?.name || titleCase(role);
+      const percentage = (value, total) => {
+        if (!total || !value) return '0%';
+        const share = 100 * value / total;
+        return share < 0.1 ? '<0.1%' : share < 1 ? `${share.toFixed(1)}%` : `${Math.round(share)}%`;
+      };
+      let usageRequestId = 0;
+      let dashboardReady = false;
+
+      function updateUsageFilters() {
+        const fill = (id, options) => {
+          const element = document.getElementById(id);
+          const selected = element.value;
+          element.innerHTML = options.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
+          element.value = selected;
+        };
+        fill('usage-project', [['', 'All projects'], ...dashboard.projects.map((row) => [row.id, usageLabel(row, row.id)]), ['unassigned', 'Unassigned']]);
+        fill('usage-agent', [['', 'All agents'], ['orchestrator', 'Orchestrator'], ...dashboard.agents.map((row) => [row.role, usageAgentName(row.role)]), ['other', 'Other Codex sessions']]);
+        const projectId = document.getElementById('usage-project').value;
+        const apps = dashboard.apps.filter((row) => !projectId || row.projectId === projectId);
+        fill('usage-application', [['', 'All applications'], ...apps.map((row) => [row.id, usageLabel(row, row.id)]), ['unassigned', 'Unassigned']]);
+      }
+
+      function usagePeriod() {
+        const period = document.getElementById('usage-period').value;
+        const now = new Date();
+        let from = new Date(now);
+        let to = now;
+        if (period === 'custom') {
+          const first = document.getElementById('usage-from').value;
+          const last = document.getElementById('usage-to').value;
+          if (!first || !last) return null;
+          from = new Date(`${first}T00:00:00.000Z`);
+          to = new Date(`${last}T23:59:59.999Z`);
+          if (from > to) return null;
+        } else if (period === 'today') {
+          from.setHours(0, 0, 0, 0);
+        } else if (period === 'all') {
+          from = new Date('2000-01-01T00:00:00.000Z');
+        } else {
+          from.setUTCHours(0, 0, 0, 0);
+          from.setUTCDate(from.getUTCDate() - Number(period) + 1);
+        }
+        const days = (to - from) / 86400000;
+        const bucket = period === 'today' || period === 'custom' && days <= 1 ? 'hour' :
+          period === 'all' || days > 180 ? 'month' : days > 45 ? 'week' : 'day';
+        return { from, to, bucket };
+      }
+
+      function usageBucketKey(value, bucket) {
+        const text = String(value || '').replace(' ', 'T');
+        if (bucket === 'week') {
+          const monday = new Date(`${text.slice(0, 10)}T00:00:00Z`);
+          monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+          return monday.toISOString().slice(0, 10);
+        }
+        return bucket === 'hour' ? text.slice(0, 13) : bucket === 'month' ? text.slice(0, 7) : text.slice(0, 10);
+      }
+
+      function timeBuckets(usage, period) {
+        const buckets = new Map();
+        for (const row of usage.timeline) {
+          const key = usageBucketKey(row.day, period.bucket);
+          const entry = buckets.get(key) || { key, orchestrator: 0, managed_agent: 0, other: 0 };
+          if (row.category in entry) entry[row.category] += Number(row.totalTokens || 0);
+          buckets.set(key, entry);
+        }
+        if (!Number(usage.totals.samples || 0)) return [];
+        const start = period.from.getTime() < new Date('2001-01-01').getTime()
+          ? [...buckets.keys()].sort()[0]
+          : usageBucketKey(period.from.toISOString(), period.bucket);
+        const end = usageBucketKey(period.to.toISOString(), period.bucket);
+        if (!start) return [];
+        const cursor = new Date(`${start}${period.bucket === 'hour' ? ':00:00' : period.bucket === 'month' ? '-01T00:00:00' : 'T00:00:00'}Z`);
+        const result = [];
+        while (cursor.getTime() <= period.to.getTime() && result.length < 500) {
+          const key = usageBucketKey(cursor.toISOString(), period.bucket);
+          result.push(buckets.get(key) || { key, orchestrator: 0, managed_agent: 0, other: 0 });
+          if (period.bucket === 'hour') cursor.setUTCHours(cursor.getUTCHours() + 1);
+          else if (period.bucket === 'day') cursor.setUTCDate(cursor.getUTCDate() + 1);
+          else if (period.bucket === 'week') cursor.setUTCDate(cursor.getUTCDate() + 7);
+          else cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+          if (key === end) break;
+        }
+        return result;
+      }
+
+      function bucketLabel(key, bucket) {
+        const date = new Date(`${key}${bucket === 'hour' ? ':00:00' : bucket === 'month' ? '-01T00:00:00' : 'T00:00:00'}Z`);
+        if (bucket === 'hour') return date.toLocaleString('en-US', { hour: 'numeric', hour12: true });
+        if (bucket === 'month') return date.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+        return date.toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      }
+
+      function renderUsage(usage, period) {
+        const content = document.getElementById('usage-content');
+        const total = Number(usage.totals.totalTokens || 0);
+        const categories = Object.fromEntries(['orchestrator', 'managed_agent', 'other'].map((category) => [category, Number(usage.categories.find((row) => row.category === category)?.totalTokens || 0)]));
+        const names = { orchestrator: 'Orchestration', managed_agent: 'Agent execution', other: 'Other Codex sessions' };
+        const categoryOrder = ['orchestrator', 'managed_agent', 'other'];
+        const segments = (amounts, scale) => categoryOrder.map((category) => `<span class="usage-segment ${category}" style="width:${scale ? 100 * amounts[category] / scale : 0}%"></span>`).join('');
+        const totalBlock = `<div class="usage-block" aria-labelledby="usage-total-heading"><h3 id="usage-total-heading">Total tokens</h3><div class="usage-total">${tokenNumber(total)}</div><div class="usage-composition" aria-label="Token distribution by category">${segments(categories, total)}</div><div class="usage-category-cards">${categoryOrder.filter((category) => category !== 'other' || categories.other).map((category) => `<div class="usage-category-card ${category}"><span>${names[category]}</span><strong>${compactTokens(categories[category])}</strong><span>${percentage(categories[category], total)} of total</span></div>`).join('')}</div>${usage.totals.samples ? '' : '<div class="usage-empty">No observed usage for this selection.</div>'}</div>`;
+        const buckets = timeBuckets(usage, period);
+        const maxBucket = Math.max(0, ...buckets.map((row) => row.orchestrator + row.managed_agent + row.other));
+        const ticks = buckets.length ? [...new Set([0, Math.floor((buckets.length - 1) / 4), Math.floor((buckets.length - 1) / 2), Math.floor(3 * (buckets.length - 1) / 4), buckets.length - 1])] : [];
+        const timeBlock = `<div class="usage-block" aria-labelledby="usage-time-heading"><h3 id="usage-time-heading">Token consumption over time</h3><div class="usage-legend">${categoryOrder.map((category) => `<span><i class="usage-swatch ${category}"></i>${names[category]}</span>`).join('')}</div>${buckets.length ? `<div class="usage-time-chart"><div class="usage-y-axis"><span>${compactTokens(maxBucket)}</span><span>${compactTokens(maxBucket / 2)}</span><span>0</span></div><div class="usage-time-plot">${buckets.map((row, index) => { const sum = row.orchestrator + row.managed_agent + row.other; const label = bucketLabel(row.key, period.bucket); const tooltip = `${label} · Orchestration: ${tokenNumber(row.orchestrator)} · Agent execution: ${tokenNumber(row.managed_agent)} · Other Codex sessions: ${tokenNumber(row.other)} · Total: ${tokenNumber(sum)}`; return `<div class="usage-time-column" tabindex="0" aria-label="${esc(tooltip)}"><div class="usage-stack" style="height:${maxBucket ? 100 * sum / maxBucket : 0}%">${categoryOrder.map((category) => `<span class="usage-segment ${category}" style="height:${sum ? 100 * row[category] / sum : 0}%;width:100%"></span>`).join('')}</div><div class="usage-tooltip ${index < buckets.length / 3 ? 'start' : index > 2 * buckets.length / 3 ? 'end' : ''}">${esc(label)}<br>Orchestration: ${tokenNumber(row.orchestrator)}<br>Agent execution: ${tokenNumber(row.managed_agent)}<br>Other Codex sessions: ${tokenNumber(row.other)}<br>Total: ${tokenNumber(sum)}</div></div>`; }).join('')}</div></div><div class="usage-x-axis">${ticks.map((index) => `<span>${esc(bucketLabel(buckets[index].key, period.bucket))}</span>`).join('')}</div>` : '<div class="usage-empty">No observed usage for this selection.</div>'}</div>`;
+        const managed = usage.agentCategories.filter((row) => row.category === 'managed_agent').map((row) => ({ label: row.agentRole ? usageAgentName(row.agentRole) : 'Unassigned agent', category: 'managed_agent', tokens: Number(row.totalTokens || 0) })).sort((a, b) => b.tokens - a.tokens);
+        const agentRows = [...(categories.orchestrator ? [{ label: 'Orchestrator', category: 'orchestrator', tokens: categories.orchestrator }] : []), ...managed, ...(categories.other ? [{ label: 'Other Codex sessions', category: 'other', tokens: categories.other }] : [])];
+        const agentBlock = `<div class="usage-block" aria-labelledby="usage-agent-heading"><h3 id="usage-agent-heading">Usage by agent</h3>${agentRows.length ? agentRows.map((row) => `<div class="usage-row"><div class="usage-row-head"><strong class="${row.category === 'orchestrator' ? 'orchestrator' : ''}">${esc(row.label)}</strong><span class="usage-row-value">${compactTokens(row.tokens)} · ${percentage(row.tokens, total)}</span></div><div class="usage-agent-track" title="${tokenNumber(row.tokens)} tokens"><div class="usage-agent-fill ${row.category}" style="width:${total ? 100 * row.tokens / total : 0}%"></div></div></div>`).join('') : '<div class="usage-empty">No observed usage for this selection.</div>'}</div>`;
+        const projects = new Map();
+        for (const row of usage.projectCategories) {
+          const id = row.projectId || 'unassigned';
+          const entry = projects.get(id) || { id, orchestrator: 0, managed_agent: 0, other: 0, total: 0 };
+          const value = Number(row.totalTokens || 0);
+          if (row.category in entry) entry[row.category] += value;
+          entry.total += value;
+          projects.set(id, entry);
+        }
+        const projectRows = [...projects.values()].sort((a, b) => b.total - a.total);
+        const maxProject = Math.max(0, ...projectRows.map((row) => row.total));
+        const projectBlock = `<div class="usage-block" aria-labelledby="usage-project-heading"><h3 id="usage-project-heading">Usage by project</h3>${projectRows.length ? projectRows.map((row) => { const label = row.id === 'unassigned' ? 'Unassigned' : usageLabel(dashboard.projects.find((project) => project.id === row.id), row.id); const exact = `${label} · Orchestration: ${tokenNumber(row.orchestrator)} · Agents: ${tokenNumber(row.managed_agent)} · Other: ${tokenNumber(row.other)} · Total: ${tokenNumber(row.total)}`; return `<div class="usage-row"><div class="usage-row-head"><strong>${esc(label)}</strong><span class="usage-row-value">${compactTokens(row.total)}</span></div><div class="usage-project-track" title="${esc(exact)}" aria-label="${esc(exact)}">${segments(row, maxProject)}</div><div class="usage-project-meta">Orchestration: ${compactTokens(row.orchestrator)} · Agents: ${compactTokens(row.managed_agent)}${row.other ? ` · Other: ${compactTokens(row.other)}` : ''}</div></div>`; }).join('') : '<div class="usage-empty">No observed usage for this selection.</div>'}</div>`;
+        content.innerHTML = totalBlock + timeBlock + agentBlock + (document.getElementById('usage-project').value ? '' : projectBlock);
+      }
+
+      async function refreshUsage() {
+        const requestId = ++usageRequestId;
+        const content = document.getElementById('usage-content');
+        const period = usagePeriod();
+        document.getElementById('usage-filters').classList.toggle('custom-range', document.getElementById('usage-period').value === 'custom');
+        if (!period) { content.innerHTML = '<div class="usage-empty">Choose a valid custom date range.</div>'; return; }
+        const params = new URLSearchParams({ from: period.from.toISOString(), to: period.to.toISOString(), bucket: period.bucket });
+        for (const [id, key] of [['usage-project', 'projectId'], ['usage-agent', 'agentRole'], ['usage-application', 'applicationId']]) {
+          const value = document.getElementById(id).value;
+          if (value) params.set(key, value);
+        }
+        try {
+          const usage = await api(`/dashboard/token-usage?${params}`);
+          if (requestId === usageRequestId) renderUsage(usage, period);
+        } catch (error) {
+          if (requestId === usageRequestId) content.innerHTML = `<div class="usage-empty">Token statistics unavailable: ${esc(error.message)}</div>`;
+        }
+      }
+
       function repoMarkup(repo) {
         const remote = repo.data.remoteUrl;
         const href = typeof remote === 'string' && /^https?:\/\//i.test(remote) ? remote : null;
@@ -825,7 +1038,7 @@
               .map((app) => {
                 const linked = window.AgentPierDashboard.linkedRepositories(app, repos);
                 linked.forEach((repo) => linkedRepoIds.add(repo.id));
-                return `<article class="detail-app"><h3>${esc(displayName(app))}</h3>${app.data.purpose ? `<p class="muted">${esc(app.data.purpose)}</p>` : ''}<div class="path">Application folder: ${esc(app.data.path || 'not set')}</div>${linked.length ? `<div class="detail-group">${linked.map(repoMarkup).join('<hr style="border-color:var(--border);border-style:solid none none;margin:11px 0">')}</div>` : '<p class="muted">No Git repository linked to this application yet.</p>'}</article>`;
+                return `<article class="detail-app"><div class="detail-app-heading"><h3>${esc(displayName(app))}</h3><span class="pill dim">Local port: ${app.data.localPort ?? 'not configured'}</span></div>${app.data.purpose ? `<p class="muted">${esc(app.data.purpose)}</p>` : ''}<div class="path">Application folder: ${esc(app.data.path || 'not set')}</div>${linked.length ? `<div class="detail-group">${linked.map(repoMarkup).join('<hr style="border-color:var(--border);border-style:solid none none;margin:11px 0">')}</div>` : '<p class="muted">No Git repository linked to this application yet.</p>'}</article>`;
               })
               .join('')
           : '<div class="empty">No applications registered for this project.</div>';
@@ -917,8 +1130,26 @@
           if (event.target === dialog) dialog.close();
         }),
       );
+      api('/version.json')
+        .then(({ version }) => { document.getElementById('app-version').textContent = `AgentPier v${version}`; })
+        .catch(() => { document.getElementById('app-version').textContent = 'AgentPier version unavailable'; });
       refresh();
+      document.getElementById('usage-filters').addEventListener('change', (event) => {
+        if (event.target.id === 'usage-project') updateUsageFilters();
+        refreshUsage();
+      });
+      document.getElementById('usage-reset').addEventListener('click', () => {
+        document.getElementById('usage-period').value = '7';
+        document.getElementById('usage-project').value = '';
+        document.getElementById('usage-agent').value = '';
+        document.getElementById('usage-application').value = '';
+        document.getElementById('usage-from').value = '';
+        document.getElementById('usage-to').value = '';
+        updateUsageFilters();
+        refreshUsage();
+      });
       setInterval(refresh, 10000);
+      setInterval(refreshUsage, 60000);
     </script>
   </body>
 </html>

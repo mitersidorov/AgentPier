@@ -45,6 +45,10 @@ services:
       BACKUP_RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-5}
       RESTORE_TEST_DB: ${RESTORE_TEST_DB:-agentpier_restore_test}
       CODEX_APP_SERVER_URL: ws://host.docker.internal:4500
+      CODEX_LOG_PATHS: /codex-logs/sessions
+      CODEX_TOKEN_SCAN_INTERVAL_MS: ${CODEX_TOKEN_SCAN_INTERVAL_MS:-60000}
+    volumes:
+      - ${CODEX_SESSIONS_PATH:-${HOME}/.codex/sessions}:/codex-logs/sessions:ro
     ports:
       - "127.0.0.1:${MANAGER_PORT:-3100}:3000"
     extra_hosts:

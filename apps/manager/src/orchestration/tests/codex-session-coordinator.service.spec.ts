@@ -58,6 +58,7 @@ describe('CodexSessionCoordinatorService', () => {
 
     expect(session.data).toMatchObject({
       status: 'cancelled',
+      completedTurnId: 'turn-1',
       result: 'Partial findings',
       completedAt: expect.any(String),
     });

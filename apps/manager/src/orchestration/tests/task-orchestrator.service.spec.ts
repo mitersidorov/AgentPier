@@ -846,7 +846,12 @@ describe('TaskOrchestratorService runtime evidence', () => {
     expect(codex.sendMessage).toHaveBeenCalledWith('thread', 'Continue', { model: 'pinned', effort: 'high' });
     expect(records.update).toHaveBeenCalledWith(
       'session',
-      expect.objectContaining({ effectiveModel: 'pinned', effectiveReasoningEffort: 'high', turnId: 'continued' }),
+      expect.objectContaining({
+        effectiveModel: 'pinned',
+        effectiveReasoningEffort: 'high',
+        turnId: 'continued',
+        followUpTurnId: 'continued',
+      }),
     );
   });
 });

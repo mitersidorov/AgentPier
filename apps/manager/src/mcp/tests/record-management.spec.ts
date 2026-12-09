@@ -24,6 +24,7 @@ describe('MCP record management tools', () => {
     applications as any,
     {} as any,
     tasks as any,
+    {} as any,
   );
 
   const call = async (name: string, args: object) => {

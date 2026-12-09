@@ -9,6 +9,12 @@
 
 ## LLM-directed task flow
 
+- Use `list_agent_profiles` for compact profile selection; use `list_agents` only when full instructions or skill content is needed. The available universal roles are backend-nestjs, frontend-angular, code-reviewer, and qa-engineer. Read-only research may use a developer profile; use a fresh code-reviewer session for independent review and qa-engineer for independent local functional testing when the task risk warrants them. Neither review nor QA is mandatory after every change.
+- After dispatch, prefer `wait_for_agent_events` scoped to the project, task, or sessions. It waits for significant App Server events without model-driven polling. A timeout is not a failure; wait again when appropriate. If the tool is unavailable, use `get_task_summary` or the existing `get_task_status`. A completed turn still requires the LLM to judge the result and record the outcome.
+- Use `search_tasks` to recover relevant project history and prior decisions only when needed; use `read_orchestration_task` for details. Keep meaningful final results in existing task records. Use `get_token_usage` only on user request or when investigating token efficiency, not automatically for each task.
+- Minimize context traffic: send requirements and acceptance criteria once, refer to project records, files, branches, commits and PRs rather than copying full content when the worker can read them, and request full logs only for a concrete issue. Do not duplicate developer research or review in the orchestrator conversation. Run independent assignments in parallel when useful and safe without introducing a mandatory workflow.
+- Models and reasoning effort belong to persisted profiles. Do not call `update_agent_profile` or otherwise change them unless the user specifically requests a model or effort change. The profile settings are not dispatch parameters.
+- For a backend documentation baseline, select `document-product-modules`; for requested diagrams or updates to existing architecture diagrams, select `maintain-c4-diagrams`. Routine documentation upkeep before a push is already required by the Backend profile and does not need both skills on every task.
 - `analyze_task` creates a task record. It does not select apps or launch agents. The LLM decides whether analysis is useful; when it is, call `dispatch_orchestration_analysis` for each specifically selected profile and application. Never fan out to every registered app/profile by default.
 - Analysis dispatch must include the selected `taskId`, `appId`, `profile`, `workingDirectory`, focus and any skill names chosen by the LLM. It starts a fresh read-only session. Read its returned evidence with `get_analysis_results`; results and session IDs are persisted there for the LLM to evaluate and present.
 - The LLM may draft or approve a plan with or without specialist analysis. It resolves the target branch with the user before approving executable work. `save_plan` stores a draft; `approve_plan` requires the user's explicit confirmation.
@@ -35,6 +41,7 @@
 
 ## Runtime and release
 
+- Registered applications may define `localPort`. Pass and follow those ports for local runs; do not select arbitrary conflicting ports or stop unrelated processes. The frontend shows ports, while `manage_applications` edits them through MCP.
 - Manager and MySQL run in Compose. Codex app-server and repository checkouts run on the Mac host. Pass host absolute paths to app-server; never mount user checkouts into Manager.
 - Commit, push, PR, submitted review and merge each require explicit user scope. One instruction may authorize several operations. An implementation request alone does not authorize release work. Follow the explicit release operation scope and real tool permissions; report blocked actions without bypassing restrictions.
 - For orchestration runtime changes, verify the real MCP route and Codex app-server WebSocket. For runtime changes, also check Compose, database connectivity and migration state. Report integrations that were not exercised. Preserve all user changes and leave reports uncommitted.

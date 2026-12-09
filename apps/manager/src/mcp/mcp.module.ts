@@ -8,6 +8,7 @@ import { MemoryModule } from '../memory/memory.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { McpController } from './controllers/mcp.controller';
+import { TokenUsageModule } from '../token-usage/token-usage.module';
 
 // Exposes Manager workflow operations through the local MCP endpoint.
 @Module({
@@ -20,6 +21,7 @@ import { McpController } from './controllers/mcp.controller';
     MemoryModule,
     ProjectsModule,
     TasksModule,
+    TokenUsageModule,
   ],
   controllers: [McpController],
 })

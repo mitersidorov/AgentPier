@@ -27,8 +27,13 @@ export class ApplicationService {
         throw new BadRequestException('Register actions require an absolute data.path');
       if (input.kind === 'app' && input.data.remoteUrl !== undefined)
         throw new BadRequestException('remoteUrl belongs to a repository record, not an application');
-      if (input.kind === 'repository' && (input.data.purpose !== undefined || input.data.repositoryId !== undefined))
-        throw new BadRequestException('purpose and repositoryId belong to application records');
+      if (
+        input.kind === 'repository' &&
+        (input.data.purpose !== undefined ||
+          input.data.repositoryId !== undefined ||
+          input.data.localPort !== undefined)
+      )
+        throw new BadRequestException('purpose, repositoryId, and localPort belong to application records');
       await this.validateRepositoryLink(input.data.repositoryId, input.projectId);
       return this.records.create(input.kind!, input.data as unknown as Record<string, any>, input.projectId);
     }
@@ -42,8 +47,13 @@ export class ApplicationService {
         throw new BadRequestException('Update actions require at least one data field');
       if (row.kind === 'app' && input.data.remoteUrl !== undefined)
         throw new BadRequestException('remoteUrl belongs to a repository record, not an application');
-      if (row.kind === 'repository' && (input.data.purpose !== undefined || input.data.repositoryId !== undefined))
-        throw new BadRequestException('purpose and repositoryId belong to application records');
+      if (
+        row.kind === 'repository' &&
+        (input.data.purpose !== undefined ||
+          input.data.repositoryId !== undefined ||
+          input.data.localPort !== undefined)
+      )
+        throw new BadRequestException('purpose, repositoryId, and localPort belong to application records');
       await this.validateRepositoryLink(input.data.repositoryId, input.projectId);
       return this.records.update(input.recordId, input.data as unknown as Record<string, any>);
     }

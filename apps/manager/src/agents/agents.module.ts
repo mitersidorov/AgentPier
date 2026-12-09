@@ -32,7 +32,9 @@ class AgentProfileSeeder implements OnModuleInit {
             ? preferredDefault
             : profile.role === 'frontend-angular'
               ? alternateDefault
-              : preferredDefault,
+              : ['code-reviewer', 'qa-engineer'].includes(profile.role)
+                ? models.find((model) => model.id === 'gpt-5.6-luna')?.id || preferredDefault
+                : preferredDefault,
       })),
     );
   }
