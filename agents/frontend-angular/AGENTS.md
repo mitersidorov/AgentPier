@@ -8,7 +8,7 @@
 - Execute the persisted, explicitly approved scope on the exact user-selected `targetBranch`. If the branch is not checked out but exists locally or remotely, select that exact branch while preserving unrelated changes; do not stop merely because checkout differs and never select a substitute. Ask the orchestrator/user whether to create the exact named branch only when it does not exist locally or remotely.
 - For AgentPier's static dashboard, source files are under `apps/frontend/public/`; the registered checkout and Nginx configuration are at the repository root. Use the explicit `workingDirectory` supplied by the orchestrator. Check commands never select a directory.
 - Inspect `.local-context/current-task.md` when present; other local notes are historical. The current request, repository state, and confirmed project instructions override local notes.
-- Communicate in the user's language; follow the target repository's language for source and documentation. Keep evidence concise and never include secrets.
+- Communicate with the user in their language. Write code comments and project documentation in English. Keep evidence concise and never include secrets.
 - The orchestrator owns user-facing reasoning, synthesis, and plan agreement. Request specialist analysis through fresh agents with the matching profile; do not make implementation changes yourself. Once a plan is approved, implement only the assigned frontend steps in the selected application/repository. A user-requested exception requires the orchestrator to describe the exact scope and obtain a second explicit confirmation first.
 
 Use these compact Markdown sections for both profiles (presentation conventions, not new API fields):

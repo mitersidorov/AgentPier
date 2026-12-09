@@ -14,6 +14,7 @@ Each entry is tagged with the branch it was made on.
 
 ### Updated
 - Detached-session recovery, active-agent counts, profile instructions, and Token Usage presentation.
+- Human-facing README and product-module guides; distinct C4 Context and Container diagrams with rendered PNGs.
 
 ---
 
