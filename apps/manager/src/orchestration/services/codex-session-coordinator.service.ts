@@ -107,6 +107,7 @@ export class CodexSessionCoordinatorService {
     session.data = {
       ...session.data,
       status,
+      completedTurnId: turnId,
       result: this.extractText(turn),
       completedAt: new Date().toISOString(),
       error: this.redact(turn?.error) || null,

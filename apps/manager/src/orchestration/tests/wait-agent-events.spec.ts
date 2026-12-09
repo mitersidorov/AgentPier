@@ -11,6 +11,7 @@ describe('wait_for_agent_events', () => {
     const sessions: any[] = [
       { id: sessionId, projectId, data: { taskId, subtaskId, status: 'running', profile: 'backend-nestjs' } },
     ];
+    const subtasks: any[] = [{ id: subtaskId, data: { taskId, status: 'running' } }];
     const records = {
       get: jest.fn(async (id: string) => (id === taskId ? { kind: 'task', id, projectId } : { kind: 'project', id })),
       listActiveSessions: jest.fn(async () => []),
@@ -19,7 +20,7 @@ describe('wait_for_agent_events', () => {
           ? sessions.filter((session) => session.projectId === selectedProjectId)
           : kind === 'subtask'
             ? selectedProjectId === projectId
-              ? [{ id: subtaskId, data: { taskId, status: 'running' } }]
+              ? subtasks
               : []
             : [],
       ),
@@ -27,7 +28,7 @@ describe('wait_for_agent_events', () => {
     const codex = { events: new EventEmitter() };
     const coordinator = { handleEvent: jest.fn(async () => null), detachActiveSessions: jest.fn() };
     const service = new TaskOrchestratorService(records as any, {} as any, codex as any, {} as any, coordinator as any);
-    return { sessions, service, codex, records };
+    return { sessions, subtasks, service, codex, records };
   };
 
   it('returns a completion that happened immediately before waiting', async () => {
@@ -73,6 +74,52 @@ describe('wait_for_agent_events', () => {
       timedOut: true,
       events: [],
     });
+  });
+
+  it('reports a completed follow-up turn even after the assignment has an orchestrator outcome', async () => {
+    const { sessions, subtasks, service, codex } = setup();
+    subtasks[0].data.orchestratorOutcome = { status: 'completed' };
+    sessions[0].data = {
+      ...sessions[0].data,
+      phase: 'execution',
+      turnId: 'turn-2',
+      completedTurnId: 'turn-1',
+      followUpTurnId: 'turn-2',
+    };
+    await service.onModuleInit();
+    const waiting = service.waitForAgentEvents({ projectId, taskId, sessionIds: [sessionId], timeoutSeconds: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    sessions[0].data = {
+      ...sessions[0].data,
+      status: 'completed',
+      completedTurnId: 'turn-2',
+      completedAt: new Date().toISOString(),
+      result: 'Follow-up done',
+    };
+    codex.events.emit('notification', { method: 'turn/completed' });
+    await expect(waiting).resolves.toMatchObject({
+      timedOut: false,
+      events: [{ sessionId, status: 'completed', result: 'Follow-up done' }],
+    });
+  });
+
+  it('lets an explicit cursor recover a completed execution turn after its outcome was recorded', async () => {
+    const { sessions, subtasks, service } = setup();
+    subtasks[0].data.orchestratorOutcome = { status: 'completed' };
+    sessions[0].data = {
+      ...sessions[0].data,
+      phase: 'execution',
+      status: 'completed',
+      completedAt: new Date().toISOString(),
+    };
+    await expect(
+      service.waitForAgentEvents({
+        projectId,
+        taskId,
+        sessionIds: [sessionId],
+        after: new Date(Date.now() - 1000).toISOString(),
+      }),
+    ).resolves.toMatchObject({ timedOut: false, events: [{ sessionId, status: 'completed' }] });
   });
 
   it('reports a failed status read as an error so the caller can fall back to status tools', async () => {

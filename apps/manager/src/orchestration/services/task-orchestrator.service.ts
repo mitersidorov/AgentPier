@@ -128,10 +128,16 @@ export class TaskOrchestratorService implements OnModuleInit {
           );
           const status = String(session.data.status || 'unknown');
           const terminal = ['completed', 'failed', 'cancelled'].includes(status);
+          const completedAt = Date.parse(session.data.completedAt || 0);
+          const recentFollowUp = Boolean(
+            session.data.followUpTurnId &&
+              session.data.completedTurnId === session.data.followUpTurnId &&
+              Date.now() - completedAt < 300000,
+          );
           const unreviewed =
             session.data.phase === 'execution'
-              ? pending.has(session.data.subtaskId)
-              : Boolean(input.after) || Date.now() - Date.parse(session.data.completedAt || 0) < 300000;
+              ? pending.has(session.data.subtaskId) || Boolean(input.after) || recentFollowUp
+              : Boolean(input.after) || Date.now() - completedAt < 300000;
           const time = question?.data.createdAt || session.data.completedAt || session.updatedAt;
           if (!question && (!terminal || !unreviewed || (after && Date.parse(time) <= after))) return [];
           return [
@@ -467,6 +473,7 @@ export class TaskOrchestratorService implements OnModuleInit {
       session.data = {
         ...session.data,
         turnId,
+        followUpTurnId: turnId,
         status: 'running',
         effectiveModel: runtime.model,
         effectiveReasoningEffort: runtime.effort,

@@ -7,6 +7,7 @@ AgentPier connects an external Codex orchestrator to local Codex App Server agen
 - For optional investigation, the orchestrator selects an application and profile. Manager starts a fresh read-only thread with the selected profile, skills, and confirmed project context.
 - For implementation, Manager checks the persisted approved plan and exact selected branch, creates an assignment record, and starts a fresh managed thread. The agent performs only the approved step; the orchestrator records its own assessment afterward.
 - `wait_for_agent_events` can wait on a project, task, or selected sessions for completed, interrupted, errored, or question events. It returns a timeout without claiming success. Existing status tools are a fallback.
+- A follow-up turn in an existing session remains visible to event waiting even when the earlier assignment already has an orchestrator outcome. An explicit `after` cursor can recover a terminal session event from that point in time.
 - Session and turn state is persisted. After a Manager restart, detached turns are checked against App Server and recoverable work remains visible. A turn that ended while Manager was offline can be reconciled without redoing the assignment.
 - Follow-up messages can continue a task-owned session. The orchestrator can request additional work or a fresh independent reviewer session when needed.
 

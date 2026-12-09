@@ -16,6 +16,9 @@ Each entry is tagged with the branch it was made on.
 - Detached-session recovery, active-agent counts, profile instructions, and Token Usage presentation.
 - Human-facing README and product-module guides; distinct C4 Context and Container diagrams with rendered PNGs.
 
+### Fixed
+- Event waiting reports completed follow-up turns after the original assignment has an orchestrator outcome.
+
 ---
 
 ## [delivery-workflow] — 2026-07-08
