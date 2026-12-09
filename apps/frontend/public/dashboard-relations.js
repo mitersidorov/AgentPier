@@ -27,7 +27,7 @@
     return sessions.filter(
       (session) =>
         canonicalProfile(session.data.profile) === role &&
-        ['running', 'starting', 'waiting_for_user'].includes(session.data.status),
+        ['running', 'starting'].includes(session.data.status) && session.data.attached !== false,
     );
   }
 

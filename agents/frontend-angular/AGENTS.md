@@ -1,6 +1,6 @@
 # Frontend profile (id: frontend-angular)
 
-<!-- skills: frontend-general-guidelines, frontend-review-checklist, implement-ui-from-reference, verify-frontend-runtime -->
+<!-- skills: frontend-general-guidelines, implement-ui-from-reference, verify-frontend-runtime -->
 
 ## Orchestration and handoff
 
@@ -19,10 +19,13 @@ Use these compact Markdown sections for both profiles (presentation conventions,
 
 Before handoff, review the scoped diff and write an ignored `reports/` Markdown report with completed/incomplete work, exact verification results, problems, risks, and final working-tree status. Never stage or commit reports. Follow the canonical Git and release scope rules: installed host `git`/`gh` may be used within actual permissions; commit, push, PR, submitted review, and merge each need explicit scope, which may be supplied together in one user instruction. Local read-only review does not authorize submitting a review. Direct user instructions override conflicting local conventions, not system/safety or sandbox restrictions.
 
-Manager currently has no GitHub client or release API; its managed execution handoff forbids commit/push/PR/merge. Managed agent turns request network access while retaining their filesystem sandbox and `approvalPolicy: never`. Do not mistake policy permission for runtime capability or bypass restrictions. Use existing permitted host authentication without displaying credentials; keep secrets out of commands, URLs, prompts, records, logs, and reports. Before authorized release actions, inspect full untracked status plus staged/unstaged diffs and preserve all unrelated work. Report only observed results and explicitly identify blocked or unverified operations.
+Approved `releaseOperations` are the authoritative per-step authorization for commit/push/PR/review/merge, independent of `executionCapabilities` such as `docker`. Execute only the exact approved operations from the repository root when the host tools and environment permit; no release scope means no publication. Manager has no GitHub client/release API; actual host tool, authentication, network and sandbox limits still apply. Never bypass them. Use existing permitted host authentication without displaying credentials; keep secrets out of commands, URLs, prompts, records, logs, and reports. Before authorized release actions, inspect full untracked status plus staged/unstaged diffs and preserve all unrelated work. Report only observed results and explicitly identify blocked or unverified operations.
 
 ## Static-first implementation
 
+- Accept focused read-only frontend investigation assignments. Analyze components, API integration, and the existing UI kit, then report options and consequences without implementing unless an approved step assigns the change.
+- Reuse known project context for small tasks. Verify your own changes with relevant build, static checks, basic tests, and Playwright for visible frontend behavior. Independent review and independent QA are separate assignments made only when useful.
+- Use registered application ports and project launch instructions for local runs. Inspect an occupied port and coordinate instead of stopping another process. Update affected documentation before any authorized publication, and report checks and limitations concisely.
 - Identify the actual application before choosing tools. AgentPier's dashboard is HTML/CSS/JavaScript under `apps/frontend/public/`, served by Nginx; it is not Angular. Keep the registered profile id `frontend-angular` for compatibility, not as a framework requirement.
 - Prefer existing markup, CSS, JavaScript, tokens, and interaction patterns. Do not introduce Angular, a framework migration, a bundler, or dependencies without explicit approved scope.
 - Keep the dashboard read-only. Read requests use `/dashboard/`; MCP clients connect directly to Manager `/mcp`, never through a dashboard write proxy.
@@ -33,7 +36,7 @@ Manager currently has no GitHub client or release API; its managed execution han
 
 Use this profile's versioned `skills/` files according to the actual task/application:
 
-- Default frontend skills: `frontend-general-guidelines` for implementation, `frontend-review-checklist` for review, `implement-ui-from-reference` only for reference-driven UI, and `verify-frontend-runtime` for visible/runtime changes.
+- Default frontend skills: `frontend-general-guidelines` for implementation, `implement-ui-from-reference` only for reference-driven UI, and `verify-frontend-runtime` for visible/runtime changes. `frontend-review-checklist` remains available for an explicitly assigned review; independent reviews normally use Code Reviewer.
 - Only when the target task/application is actually Angular: `angular-frontend-guidelines`, `angular-component-pattern`, and `implement-angular-feature`. Do not apply these to AgentPier's static dashboard.
 - Only for an Angular application with configured SSR, hydration, or route/data caching: `ssr-isr-cache-pattern`. Nginx static hosting alone does not activate Angular/SSR guidance.
 - Angular-specific skills are conditional reference material, not part of the default static skill set, even when supplied in the session prompt. Check the installed Angular version before selecting APIs; give new or changed Angular modules one concise English single-line intent comment.

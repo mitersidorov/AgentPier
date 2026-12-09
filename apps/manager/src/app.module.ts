@@ -17,6 +17,7 @@ import { OrchestrationModule } from './orchestration/orchestration.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { TasksModule } from './tasks/tasks.module';
 import { McpModule } from './mcp/mcp.module';
+import { TokenUsageModule } from './token-usage/token-usage.module';
 
 // Composes MCP workflows, dashboard read views, domains, and infrastructure.
 @Module({
@@ -36,6 +37,7 @@ import { McpModule } from './mcp/mcp.module';
     OrchestrationModule,
     SessionsModule,
     TasksModule,
+    TokenUsageModule,
     McpModule,
     DashboardModule,
     HealthModule,

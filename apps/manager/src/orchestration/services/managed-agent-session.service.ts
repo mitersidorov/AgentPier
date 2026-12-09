@@ -29,7 +29,7 @@ export class ManagedAgentSessionService {
     skillNames?: string[],
   ) {
     const profile = await this.profiles.load(profileRole);
-    const skills = selectSkills(profile.skills, skillNames);
+    const skills = selectSkills(profile.skills, skillNames ?? profile.defaultSkillNames);
     const context = await this.records.getProjectContext(task.projectId);
     const developer = await this.instructions();
     const developerInstructions = [
@@ -114,7 +114,7 @@ export class ManagedAgentSessionService {
     const profile = await this.profiles.load(profileId);
     const repository = step.repositoryId ? await this.records.get(step.repositoryId) : null;
     const application = step.appId ? await this.records.get(step.appId) : null;
-    const skills = selectSkills(profile.skills, step.skills);
+    const skills = selectSkills(profile.skills, step.skills ?? profile.defaultSkillNames);
     const currentBranch = (await this.codex.runCommand(cwd, ['git', 'branch', '--show-current'])).trim();
     const branch = step.targetBranch;
     const preexistingChanges = await this.codex.runCommand(cwd, [
@@ -143,7 +143,7 @@ export class ManagedAgentSessionService {
       ? `Explicitly approved release operations (only these targets): ${JSON.stringify(step.releaseOperations)}. All other publication operations remain forbidden. Preserve unrelated work; inspect the exact staged diff before committing. Report blocked operations, never bypass sandbox restrictions.`
       : 'Do not push, commit, open PRs, submit reviews, or merge.';
     const applicationContext = application
-      ? `Application: ${application.data.name || application.name} (${application.id})\nPurpose: ${application.data.purpose || ''}\nApplication working directory: ${cwd}`
+      ? `Application: ${application.data.name || application.name} (${application.id})\nPurpose: ${application.data.purpose || ''}\nConfigured local port: ${application.data.localPort ?? 'not set'}\nApplication working directory: ${cwd}`
       : `Application: repository-level assignment\nWorking directory: ${cwd}`;
     const repositoryContext = repository
       ? `Repository: ${repository.data.name || repository.name} (${repository.id})\nRepository root: ${repository.data.path}`

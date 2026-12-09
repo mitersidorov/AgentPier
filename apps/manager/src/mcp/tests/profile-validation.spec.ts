@@ -24,6 +24,7 @@ describe('MCP profile validation', () => {
     {} as any,
     {} as any,
     {} as any,
+    {} as any,
   );
   const call = async (args: object) => {
     const response = { status: jest.fn().mockReturnThis(), json: jest.fn((value) => value) };

@@ -1,5 +1,11 @@
 # AgentPier
 
+AgentPier is currently version **0.3.0**. `package.json` is the release-version source of truth: Manager exposes it in dashboard status and MCP metadata, and the frontend image generates its footer version from it at build time. For a new release, update `package.json` and `package-lock.json`, record the changes in `CHANGELOG.md`, then rebuild both images. Use semantic version numbers; pre-1.0 releases may change the minor version for new capabilities.
+
+AgentPier now exposes compact agent and task reads, project task search, and event waiting through MCP. `wait_for_agent_events` waits for completed, interrupted, or errored agent turns and pending questions; the orchestrator remains responsible for judging results. Existing status and result tools remain available. Registered applications may set an optional `localPort` through `manage_applications`; the dashboard shows it and managed agents receive it in project context.
+
+The dashboard also shows locally observed Codex token usage. Manager reads Codex JSONL session journals from a read-only Compose mount, stores session totals and incremental samples in MySQL, and exposes aggregates through `get_token_usage` and `/dashboard/token-usage`. By default, Compose mounts `~/.codex/sessions`; set `CODEX_SESSIONS_PATH` for another host location. To include an archive directory, mount it read-only into Manager and add its container path to the comma-separated `CODEX_LOG_PATHS`. Collection is informational and does not change task execution or enforce token budgets. Observed local journals may not cover all subscription usage.
+
 [![M8ven Score](https://m8ven.ai/badge/mcp/mitersidorov-agentpier-hh9pwy?v=2fa97726a10b7f5e285eedf59ae9da8a)](https://m8ven.ai/mcp/mitersidorov-agentpier-hh9pwy?s=readme)
 
 AgentPier is a local project manager and MCP server for Codex work across several local applications and Git repositories. It stores project context and task history in MySQL, runs fresh Codex app-server threads for analysis and approved implementation, and leaves changes in local branches for the user to review. It never pushes, opens pull requests, or merges as part of a normal task.

@@ -78,15 +78,16 @@ test('uses legacy application fields when an explicit repository id is absent', 
   assert.deepEqual(linkedRepositories(application, [repository]), [repository]);
 });
 
-test('counts running and waiting sessions for the matching canonical profile, excluding terminal states', () => {
+test('counts attached running sessions for the matching profile, excluding detached and waiting states', () => {
   const sessions = ['running', 'starting', 'waiting_for_user', 'completed', 'failed'].map((status) => ({
     data: { profile: 'frontend', status },
   }));
   sessions.push({ data: { profile: 'backend', status: 'running' } });
+  sessions.push({ data: { profile: 'frontend', status: 'running', attached: false } });
   const canonicalProfile = (profile) => ({ frontend: 'frontend-angular' })[profile] || profile;
 
   assert.deepEqual(
     activeSessionsForAgent(sessions, 'frontend-angular', canonicalProfile).map((session) => session.data.status),
-    ['running', 'starting', 'waiting_for_user'],
+    ['running', 'starting'],
   );
 });

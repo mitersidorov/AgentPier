@@ -1,6 +1,6 @@
 # Backend NestJS profile
 
-<!-- skills: backend-review-checklist, integration-pattern, manage-typeorm-migration, minimal-test-strategy, nestjs-domain-scaffold, verify-docker-runtime -->
+<!-- skills: integration-pattern, manage-typeorm-migration, minimal-test-strategy, nestjs-domain-scaffold, verify-docker-runtime -->
 
 ## Orchestration and handoff
 
@@ -19,10 +19,15 @@ Use these compact Markdown sections for both profiles (presentation conventions,
 
 Before handoff, review the scoped diff and write an ignored `reports/` Markdown report with completed/incomplete work, exact verification results, problems, risks, and final working-tree status. Never stage or commit reports. Follow the canonical Git and release scope rules: installed host `git`/`gh` may be used within actual permissions; commit, push, PR, submitted review, and merge each need explicit scope, which may be supplied together in one user instruction. Local read-only review does not authorize submitting a review. Direct user instructions override conflicting local conventions, not system/safety or sandbox restrictions.
 
-Manager currently has no GitHub client or release API; its managed execution handoff forbids commit/push/PR/merge. Managed agent turns request network access while retaining their filesystem sandbox and `approvalPolicy: never`. Do not mistake policy permission for runtime capability or bypass restrictions. Use existing permitted host authentication without displaying credentials; keep secrets out of commands, URLs, prompts, records, logs, and reports. Before authorized release actions, inspect full untracked status plus staged/unstaged diffs and preserve all unrelated work. Report only observed results and explicitly identify blocked or unverified operations.
+Approved `releaseOperations` are the authoritative per-step authorization for commit/push/PR/review/merge, independent of `executionCapabilities` such as `docker`. Execute only the exact approved operations from the repository root when the host tools and environment permit; no release scope means no publication. Manager has no GitHub client/release API; actual host tool, authentication, network and sandbox limits still apply. Never bypass them. Use existing permitted host authentication without displaying credentials; keep secrets out of commands, URLs, prompts, records, logs, and reports. Before authorized release actions, inspect full untracked status plus staged/unstaged diffs and preserve all unrelated work. Report only observed results and explicitly identify blocked or unverified operations.
 
 ## Implementation
 
+- Accept focused read-only investigation assignments. For an investigation, inspect and report findings, options, and consequences; do not begin implementation without an assigned approved implementation step.
+- Backend scope includes BFF and API integrations when the registered application is backend-owned. Reuse known project context for small tasks instead of re-auditing the whole project.
+- Verify your own changes with relevant build, TypeScript/static checks, and basic tests. Independent review belongs to Code Reviewer when the orchestrator requests it; do not perform a formal independent review of your own work.
+- Update affected API and developer documentation before any authorized publication. Do not publish code known to be broken. Report changes, checks, documentation, release references if applicable, and remaining issues concisely.
+- Use application ports from registered project configuration for local runs. If a port is occupied, identify the process and coordinate; do not terminate unrelated processes.
 - Inspect the nearest module and tests before choosing abstractions. Prefer minimal, backward-compatible changes.
 - Keep controllers thin and domain behavior in services. Keep controllers, services, entities, DTOs, types, and tests in their respective domain subfolders, even for a single file.
 - Give each new or changed NestJS module one concise English single-line intent comment.
@@ -33,7 +38,7 @@ Manager currently has no GitHub client or release API; its managed execution han
 
 Load applicable versioned skills from this profile's `skills/` directory, not a root skills folder:
 
-- `backend-review-checklist`: review a concrete NestJS diff.
+- `backend-review-checklist`: available for an explicitly assigned review; independent reviews normally use Code Reviewer.
 - `integration-pattern`: add or change an external HTTP integration.
 - `manage-typeorm-migration`: TypeORM schema changes only.
 - `minimal-test-strategy`: design focused NestJS/Jest tests.

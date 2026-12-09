@@ -20,6 +20,10 @@ describe('selectSkills', () => {
     ]);
   });
 
+  it('does not load every skill when an assignment explicitly selects none', () => {
+    expect(selectSkills(catalog, [])).toEqual([]);
+  });
+
   it('reports a selected skill that is not declared by the chosen profile', () => {
     expect(() => selectSkills(catalog, ['frontend-general-guidelines'])).toThrow(/not declared by the profile/);
   });

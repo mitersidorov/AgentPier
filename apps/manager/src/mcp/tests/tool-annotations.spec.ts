@@ -11,6 +11,7 @@ describe('MCP tool annotations', () => {
     delete_project: [false, true, false, false],
     manage_applications: [false, true, false, false],
     list_agents: [true, false, true, false],
+    list_agent_profiles: [true, false, true, false],
     list_models: [true, false, true, true],
     update_agent_profile: [false, true, true, true],
     get_project_context: [true, false, true, false],
@@ -23,6 +24,9 @@ describe('MCP tool annotations', () => {
     execute_task: [false, true, false, false],
     complete_task_from_evidence: [false, true, false, false],
     get_task_status: [false, true, false, true],
+    get_task_summary: [false, true, false, true],
+    search_tasks: [true, false, true, false],
+    wait_for_agent_events: [true, false, true, false],
     get_agent_messages: [true, false, true, false],
     send_agent_message: [false, true, false, true],
     cancel_task: [false, true, true, true],
@@ -34,10 +38,12 @@ describe('MCP tool annotations', () => {
     record_assignment_outcome: [false, true, false, false],
     backup_database: [false, true, false, true],
     get_backup_status: [true, false, true, false],
+    get_token_usage: [true, false, true, false],
   } as const;
 
   it('advertises reviewed annotations for every MCP tool', async () => {
     const controller = new McpController(
+      {} as any,
       {} as any,
       {} as any,
       {} as any,
@@ -51,7 +57,7 @@ describe('MCP tool annotations', () => {
     const listing = await controller.handle({ id: 1, method: 'tools/list' } as any, response as any);
     const tools = listing.result.tools as Array<{ name: keyof typeof expected; annotations: Record<string, boolean> }>;
 
-    expect(tools).toHaveLength(30);
+    expect(tools).toHaveLength(Object.keys(expected).length);
     for (const [name, values] of Object.entries(expected)) {
       const tool = tools.find((candidate) => candidate.name === name);
       expect(tool).toBeDefined();

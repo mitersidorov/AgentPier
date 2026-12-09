@@ -113,6 +113,33 @@ describe('ManagerService workflow safeguards', () => {
     );
   });
 
+  it('preserves existing application fields when a transformed partial DTO contains undefined fields', async () => {
+    const application = {
+      id: 'app-1',
+      kind: 'app',
+      projectId: null,
+      name: 'Existing',
+      data: { name: 'Existing', path: '/existing', repositoryId: 'repository-1' },
+    };
+    const repository = {
+      findOneBy: jest.fn().mockResolvedValue(application),
+      save: jest.fn(async (record) => record),
+    };
+    const manager = new ManagerService(repository as any);
+    const updated = await manager.update('app-1', {
+      name: undefined,
+      path: undefined,
+      repositoryId: undefined,
+      localPort: 3100,
+    });
+    expect(updated.data).toEqual({
+      name: 'Existing',
+      path: '/existing',
+      repositoryId: 'repository-1',
+      localPort: 3100,
+    });
+  });
+
   it('rejects credential-like fields from persisted domain records', async () => {
     await expect(service.create('memory', { name: 'context', apiKey: 'not-a-real-key' })).rejects.toBeInstanceOf(
       BadRequestException,
@@ -203,7 +230,7 @@ describe('ManagerService targeted orchestration reads', () => {
     expect(query.where).toHaveBeenCalledWith('record.kind = :kind', { kind: 'session' });
     expect(query.andWhere).toHaveBeenCalledWith(
       "JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.status')) IN (:...statuses)",
-      { statuses: ['running', 'waiting_for_user'] },
+      { statuses: ['starting', 'running', 'waiting_for_user'] },
     );
     expect(query.take).toHaveBeenCalledWith(1000);
     expect(query.orderBy).not.toHaveBeenCalled();

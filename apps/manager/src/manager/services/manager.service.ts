@@ -34,7 +34,7 @@ export class ManagerService {
       .createQueryBuilder('record')
       .where('record.kind = :kind', { kind: 'session' })
       .andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.status')) IN (:...statuses)", {
-        statuses: ['running', 'waiting_for_user'],
+        statuses: ['starting', 'running', 'waiting_for_user'],
       })
       .take(limit)
       .getMany();
@@ -48,6 +48,58 @@ export class ManagerService {
     if (projectId) query.andWhere('record.projectId = :projectId', { projectId });
     if (phase) query.andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.phase')) = :phase", { phase });
     return query.take(limit).getMany();
+  }
+
+  async searchTasks(input: {
+    projectId: string;
+    query?: string;
+    applicationId?: string;
+    status?: string;
+    limit?: number;
+  }) {
+    const project = await this.get(input.projectId);
+    if (project.kind !== 'project') throw new BadRequestException('projectId must identify a project');
+    const query = this.records
+      .createQueryBuilder('record')
+      .where('record.kind = :kind', { kind: 'task' })
+      .andWhere('record.projectId = :projectId', { projectId: input.projectId });
+    if (input.status)
+      query.andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.status')) = :status", { status: input.status });
+    if (input.applicationId)
+      query.andWhere(
+        `(
+      CAST(JSON_EXTRACT(record.data, '$.approvedPlan.steps') AS CHAR) LIKE :applicationId
+      OR EXISTS (SELECT 1 FROM manager_records work WHERE work.kind = 'subtask'
+        AND JSON_UNQUOTE(JSON_EXTRACT(work.data, '$.taskId')) = record.id
+        AND JSON_UNQUOTE(JSON_EXTRACT(work.data, '$.applicationId')) = :exactApplicationId)
+    )`,
+        { applicationId: `%${input.applicationId}%`, exactApplicationId: input.applicationId },
+      );
+    if (input.query?.trim()) {
+      const escaped = input.query.trim().replace(/[\\%_]/g, '\\$&');
+      query.andWhere(
+        `(
+        record.name LIKE :search OR CAST(record.data AS CHAR) LIKE :search
+        OR EXISTS (SELECT 1 FROM manager_records work WHERE work.kind = 'subtask'
+          AND JSON_UNQUOTE(JSON_EXTRACT(work.data, '$.taskId')) = record.id
+          AND CAST(work.data AS CHAR) LIKE :search)
+      )`,
+        { search: `%${escaped}%` },
+      );
+    }
+    const rows = await query
+      .orderBy('record.createdAt', 'DESC')
+      .take(input.limit || 20)
+      .getMany();
+    return rows.map((row) => ({
+      taskId: row.id,
+      projectId: row.projectId,
+      title: row.name,
+      status: row.data.status,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      outcome: String(row.data.statusDecision || row.data.results?.at(-1)?.summary || '').slice(0, 500),
+    }));
   }
 
   async databaseStatus() {
@@ -80,7 +132,12 @@ export class ManagerService {
   async update(id: string, body: Record<string, any>) {
     const row = await this.get(id);
     if (row.kind === 'agent-profile') throw new BadRequestException('Built-in agent profiles cannot be edited');
-    const data = { ...row.data, ...body };
+    // class-transformer DTO instances contain declared fields with undefined values.
+    // Ignore those fields so a partial MCP update cannot erase existing JSON properties.
+    const data = {
+      ...row.data,
+      ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
+    };
     this.assertNoSecrets(data);
     if (['app', 'repository', 'project'].includes(row.kind) && data.path)
       await this.validateLocalPath(data.path, row.projectId || undefined);
