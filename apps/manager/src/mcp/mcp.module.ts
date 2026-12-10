@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { McpModule as NestMcpModule } from '@nestjs/mcp';
+import { AGENTPIER_VERSION } from '../common/version';
 import { AgentsModule } from '../agents/agents.module';
 import { ApplicationsModule } from '../applications/applications.module';
 import { BackupModule } from '../backup/backup.module';
@@ -7,15 +9,15 @@ import { ManagerModule } from '../manager/manager.module';
 import { MemoryModule } from '../memory/memory.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { TasksModule } from '../tasks/tasks.module';
-import { McpController } from './controllers/mcp.controller';
 import { TokenUsageModule } from '../token-usage/token-usage.module';
-import { McpProtocolService } from './services/mcp-protocol.service';
 import { McpToolArgumentsService } from './services/mcp-tool-arguments.service';
 import { McpToolService } from './services/mcp-tool.service';
+import { McpToolsProvider } from './services/mcp-tools.provider';
 
 // Exposes Manager workflow operations through the local MCP endpoint.
 @Module({
   imports: [
+    NestMcpModule.forRoot({ name: 'agentpier-manager', version: AGENTPIER_VERSION }),
     AgentsModule,
     ApplicationsModule,
     BackupModule,
@@ -26,7 +28,6 @@ import { McpToolService } from './services/mcp-tool.service';
     TasksModule,
     TokenUsageModule,
   ],
-  controllers: [McpController],
-  providers: [McpProtocolService, McpToolService, McpToolArgumentsService],
+  providers: [McpToolService, McpToolArgumentsService, McpToolsProvider],
 })
 export class McpModule {}

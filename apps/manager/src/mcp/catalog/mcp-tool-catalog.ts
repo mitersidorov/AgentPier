@@ -169,6 +169,9 @@ type McpTool = {
   annotations: ToolAnnotations;
 };
 
+const usageAssignmentPattern =
+  '^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[uU][nN][aA][sS][sS][iI][gG][nN][eE][dD])$';
+
 // Public tools returned by tools/list, grouped by the capability they expose.
 export const MCP_TOOLS: McpTool[] = [
   // Manager and dependency status.
@@ -636,11 +639,12 @@ export const MCP_TOOLS: McpTool[] = [
       properties: {
         from: { type: 'string', format: 'date-time' },
         to: { type: 'string', format: 'date-time' },
-        projectId: { type: 'string', format: 'uuid' },
-        applicationId: { type: 'string', format: 'uuid' },
+        projectId: { type: 'string', pattern: usageAssignmentPattern },
+        applicationId: { type: 'string', pattern: usageAssignmentPattern },
         agentRole: { type: 'string', maxLength: 64 },
         category: { type: 'string', enum: ['orchestrator', 'managed_agent', 'other'] },
         model: { type: 'string', maxLength: 255 },
+        bucket: { type: 'string', enum: ['hour', 'day', 'week', 'month'] },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
     },

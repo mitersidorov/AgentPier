@@ -1,4 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { McpHttpService, McpModule as NestMcpModule } from '@nestjs/mcp';
+import { connectMcpClient } from '@nestjs/mcp/testing';
+import { AGENTPIER_VERSION } from '../../../common/version';
 import { AgentProfileService } from '../../../agents/services/agent-profile.service';
 import { ApplicationService } from '../../../applications/services/application.service';
 import { BackupService } from '../../../backup/services/backup.service';
@@ -8,13 +11,12 @@ import { MemoryService } from '../../../memory/services/memory.service';
 import { ProjectService } from '../../../projects/services/project.service';
 import { TaskService } from '../../../tasks/services/task.service';
 import { TokenUsageService } from '../../../token-usage/services/token-usage.service';
-import { McpController } from '../../controllers/mcp.controller';
-import { McpProtocolService } from '../../services/mcp-protocol.service';
 import { McpToolArgumentsService } from '../../services/mcp-tool-arguments.service';
 import { McpToolService } from '../../services/mcp-tool.service';
+import { McpToolsProvider } from '../../services/mcp-tools.provider';
 
-// Replace only this adapter when the MCP transport moves to @nestjs/mcp.
-export async function createCurrentMcpHarness() {
+// Adapts the same client contract to the NestJS MCP SDK without a network socket.
+export async function createSdkMcpHarness() {
   const calls: string[] = [];
   const result = (name: string) => async () => {
     calls.push(name);
@@ -79,11 +81,11 @@ export async function createCurrentMcpHarness() {
   };
   const tokenUsage = { summary: result('get_token_usage') };
   const module = await Test.createTestingModule({
-    controllers: [McpController],
+    imports: [NestMcpModule.forRoot({ name: 'agentpier-manager', version: AGENTPIER_VERSION })],
     providers: [
-      McpProtocolService,
       McpToolService,
       McpToolArgumentsService,
+      McpToolsProvider,
       { provide: ManagerService, useValue: manager },
       {
         provide: AgentProfileService,
@@ -104,32 +106,29 @@ export async function createCurrentMcpHarness() {
       { provide: TokenUsageService, useValue: tokenUsage },
     ],
   }).compile();
-  const controller = module.get(McpController);
+  const app = module.createNestApplication();
+  await app.init();
+  const http = app.get(McpHttpService);
   return {
     calls,
+    connect: (era: 'legacy' | 'modern' = 'legacy') => connectMcpClient(app, { era }),
     send: async (message: object) => {
-      const response = {
-        statusCode: 200,
-        body: undefined as unknown,
-        status(code: number) {
-          this.statusCode = code;
-          return this;
-        },
-        json(body: unknown) {
-          this.body = body;
-          return this;
-        },
-        send() {
-          return this;
-        },
-      };
-      await controller.handle(message as never, response as never);
-      return {
-        status: response.statusCode,
-        body: response.body,
-        text: response.body === undefined ? '' : JSON.stringify(response.body),
-      };
+      const response = await http.fetch(
+        new Request('http://localhost/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify(message),
+        }),
+      );
+      const text = await response.text();
+      const payload = response.headers.get('content-type')?.includes('text/event-stream')
+        ? text
+            .split('\n')
+            .find((line) => line.startsWith('data: '))
+            ?.slice(6)
+        : text;
+      return { status: response.status, body: payload ? JSON.parse(payload) : undefined, text: text ? text : '' };
     },
-    close: () => module.close(),
+    close: () => app.close(),
   };
 }
