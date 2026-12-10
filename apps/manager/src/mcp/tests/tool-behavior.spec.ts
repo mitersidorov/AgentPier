@@ -1,6 +1,6 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { createMcpController } from './mcp-controller.fixture';
+import { createMcpTestClient } from './mcp-client.fixture';
 import { TaskService } from '../../tasks/services/task.service';
 import { TaskOrchestratorService } from '../../orchestration/services/task-orchestrator.service';
 
@@ -17,7 +17,7 @@ describe('MCP focused tool behavior', () => {
     cancel: jest.fn().mockResolvedValue({ id: taskId, data: { status: 'cancelled' } }),
   };
 
-  const controller = createMcpController(
+  const controller = createMcpTestClient(
     {} as any,
     {} as any,
     {} as any,
@@ -47,7 +47,7 @@ describe('MCP focused tool behavior', () => {
       id: 1,
       result: { isError: true, content: [{ type: 'text' }] },
     });
-    expect(result.result.content[0].text).toMatch(/stepId must be longer than or equal to 1 characters/);
+    expect(result.result.content[0].text).toMatch(/stepId/);
     expect(tasks.dispatchAssignment).not.toHaveBeenCalled();
   });
 
@@ -137,7 +137,7 @@ describe('MCP focused tool behavior', () => {
       sessionRecords as any,
       coordinator as any,
     );
-    const statusController = createMcpController(
+    const statusController = createMcpTestClient(
       {} as any,
       {} as any,
       {} as any,

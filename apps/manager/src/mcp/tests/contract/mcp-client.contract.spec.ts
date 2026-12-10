@@ -1,6 +1,6 @@
 jest.mock('../../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { createCurrentMcpHarness } from './current-mcp-harness';
+import { createSdkMcpHarness } from './sdk-mcp-harness';
 
 const projectId = '00000000-0000-4000-8000-000000000001';
 const taskId = '00000000-0000-4000-8000-000000000002';
@@ -63,11 +63,11 @@ const examples: Record<string, Record<string, unknown>> = {
 };
 
 describe('MCP client JSON-RPC contract', () => {
-  let harness: Awaited<ReturnType<typeof createCurrentMcpHarness>>;
+  let harness: Awaited<ReturnType<typeof createSdkMcpHarness>>;
   let nextId = 1;
 
   beforeAll(async () => {
-    harness = await createCurrentMcpHarness();
+    harness = await createSdkMcpHarness();
   });
   afterAll(async () => {
     await harness.close();
@@ -91,7 +91,11 @@ describe('MCP client JSON-RPC contract', () => {
       jsonrpc: '2.0',
       id: 42,
       method: 'initialize',
-      params: { protocolVersion: '2025-03-26' },
+      params: {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: 'agentpier-contract-test', version: '1.0.0' },
+      },
     });
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
@@ -122,6 +126,18 @@ describe('MCP client JSON-RPC contract', () => {
     for (const tool of tools) {
       expect(tool.description.length).toBeGreaterThan(0);
       expect(tool.inputSchema.type).toBe('object');
+    }
+  });
+
+  it.each(['legacy', 'modern'] as const)('serves an official %s MCP client through the SDK handler', async (era) => {
+    const client = await harness.connect(era);
+    try {
+      expect((await client.listTools()).tools).toHaveLength(Object.keys(examples).length);
+      const result = await client.callTool({ name: 'list_projects', arguments: {} });
+      expect(result.isError).not.toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: '{"receipt":"list_projects"}' }]);
+    } finally {
+      await client.close();
     }
   });
 
@@ -171,6 +187,29 @@ describe('MCP client JSON-RPC contract', () => {
     },
   );
 
+  it.each([
+    ['get_token_usage', { projectId: 'unassigned', applicationId: 'unassigned', bucket: 'day' }],
+    ['get_token_usage', { projectId: 'Unassigned', applicationId: 'UNASSIGNED', bucket: 'hour' }],
+    [
+      'manage_applications',
+      {
+        action: 'register',
+        projectId,
+        kind: 'app',
+        data: { name: 'Fixture app', path: '/tmp/fixture-project/app', localPort: 4800 },
+      },
+    ],
+    [
+      'manage_applications',
+      { action: 'update', projectId, kind: 'repository', recordId: appId, data: { description: 'Updated' } },
+    ],
+    ['send_agent_message', { taskId, sessionId, questionMessageId: appId, answers: { 'question-1': ['Yes'] } }],
+  ])('%s retains accepted optional and conditional arguments', async (name, args) => {
+    const result = await call(name as string, args);
+    expect(result.isError).not.toBe(true);
+    expect(result.content).toEqual([{ type: 'text', text: expect.any(String) }]);
+  });
+
   it.each(Object.entries(examples))('%s rejects an unknown input field before dispatch', async (name, args) => {
     const callsBefore = harness.calls.length;
     const result = await call(name, { ...args, unexpectedClientField: true });
@@ -189,9 +228,27 @@ describe('MCP client JSON-RPC contract', () => {
 
   it('rejects malformed tool arguments and unknown tools without dispatch', async () => {
     const callsBefore = harness.calls.length;
-    expect((await call('send_agent_message', []))?.isError).toBe(true);
-    expect((await call('get_task_status', { taskId: 'not-a-uuid' }))?.isError).toBe(true);
-    expect((await call('missing_tool', {}))?.isError).toBe(true);
+    const malformed = await harness.send({
+      jsonrpc: '2.0',
+      id: nextId++,
+      method: 'tools/call',
+      params: { name: 'send_agent_message', arguments: [] },
+    });
+    expect(malformed.body.error).toMatchObject({ code: expect.any(Number) });
+    const invalidId = await harness.send({
+      jsonrpc: '2.0',
+      id: nextId++,
+      method: 'tools/call',
+      params: { name: 'get_task_status', arguments: { taskId: 'not-a-uuid' } },
+    });
+    expect(Boolean(invalidId.body.error || invalidId.body.result?.isError)).toBe(true);
+    const unknown = await harness.send({
+      jsonrpc: '2.0',
+      id: nextId++,
+      method: 'tools/call',
+      params: { name: 'missing_tool', arguments: {} },
+    });
+    expect(Boolean(unknown.body.error || unknown.body.result?.isError)).toBe(true);
     expect(harness.calls.length).toBe(callsBefore);
   });
 

@@ -1,6 +1,6 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { createMcpController } from './mcp-controller.fixture';
+import { createMcpTestClient } from './mcp-client.fixture';
 import { TaskService } from '../../tasks/services/task.service';
 import { TaskOrchestratorService } from '../../orchestration/services/task-orchestrator.service';
 
@@ -15,7 +15,7 @@ describe('MCP record management tools', () => {
     execute: jest.fn().mockResolvedValue({ id: 'task-id', data: { status: 'executing' } }),
     recordAssignmentOutcome: jest.fn().mockResolvedValue({ id: 'subtask-id' }),
   };
-  const controller = createMcpController(
+  const controller = createMcpTestClient(
     {} as any,
     {} as any,
     {} as any,
@@ -203,7 +203,7 @@ describe('MCP record management tools', () => {
       updateTask: jest.fn(),
     };
     const orchestration = new TaskOrchestratorService(records as any, {} as any, {} as any, {} as any, {} as any);
-    const outcomeController = createMcpController(
+    const outcomeController = createMcpTestClient(
       {} as any,
       {} as any,
       {} as any,

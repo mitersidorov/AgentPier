@@ -5,6 +5,14 @@ Each entry is tagged with the branch it was made on.
 
 ---
 
+## [Unreleased] — feat/mcp-sdk-migration
+
+### Updated
+- Moved the MCP transport and protocol handling to the official NestJS MCP SDK on NestJS 12 while retaining the 35 tool contracts and domain dispatch.
+- Kept legacy and current MCP client coverage, and aligned token-usage schemas with supported filters.
+
+---
+
 ## [Unreleased] — fix/backend-domain-structure
 
 ### Updated
