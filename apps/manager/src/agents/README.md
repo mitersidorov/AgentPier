@@ -11,4 +11,17 @@ AgentPier offers reusable agent profiles rather than a different agent for every
 
 Profiles do not own project-specific architecture. Confirmed [project context](../memory/README.md) and the selected [application](../applications/README.md) supply that information. See [orchestration](../orchestration/README.md) for session creation.
 
-Implementation: `AgentProfileService`, profile seeding in `AgentsModule`, and the profile directories at the repository root.
+## How a profile reaches a session
+
+`AgentProfileService` discovers role directories under the repository's `agents/` root, loads each `AGENTS.md` and available skill file, and hashes their contents as a version. `AgentsModule` seeds the profile records at startup while keeping an existing model choice. When an assignment starts, the selected profile and optional skill subset are loaded, the persisted model and effort are checked against the live Codex model catalog, and the resulting instructions are sent to a fresh App Server thread. The selected project's confirmed context is supplied separately.
+
+| File | Responsibility |
+| --- | --- |
+| `agents.module.ts` | Registers profile loading and startup seeding. |
+| `services/agent-profile.service.ts` | Discovers profiles, loads instructions/skills, computes versions, and validates runtime model/effort. |
+| `services/skill-selection.ts` | Selects requested skills and rejects names outside the profile. |
+| `../../../../agents/<role>/AGENTS.md` | Holds each universal role's base instructions. |
+| `../../../../agents/<role>/skills/<skill>/SKILL.md` | Holds optional reusable guidance for that role. |
+| `../orchestration/services/managed-agent-session.service.ts` | Combines the chosen profile with task and project context when starting a thread. |
+
+`update_agent_profile` can change a persisted default through MCP; the orchestrator's instructions permit that only on the user's explicit request. A regular assignment cannot override the profile model in its dispatch arguments. If a model or effort is unavailable, launch fails rather than silently choosing a different one. See [sessions](../sessions/README.md) for the resulting thread record.

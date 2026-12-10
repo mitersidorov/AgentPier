@@ -29,6 +29,7 @@ import { TokenUsageQueryDto } from '../../token-usage/dto/token-usage-query.dto'
 @Injectable()
 export class McpToolArgumentsService {
   async validate(name: string, args: Record<string, any>): Promise<Record<string, any>> {
+    // Domain DTOs enforce server-side validation for the catalog's tool inputs.
     const dtoByTool: Record<string, new () => object> = {
       manager_status: EmptyToolArgumentsDto,
       list_projects: EmptyToolArgumentsDto,

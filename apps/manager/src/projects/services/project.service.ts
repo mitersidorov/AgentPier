@@ -3,6 +3,7 @@ import { ManagerService } from '../../manager/services/manager.service';
 import { RegisterProjectDto } from '../dto/register-project.dto';
 import { ProjectUpdateDataDto } from '../dto/project-update-data.dto';
 
+// Exposes project registration and context through the shared record layer.
 @Injectable()
 export class ProjectService {
   constructor(private readonly records: ManagerService) {}

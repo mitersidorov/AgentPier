@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { ManagerService } from '../../manager/services/manager.service';
 import { CodexAppServerService } from '../../integrations/codex/services/codex-app-server.service';
 
+// Loads universal profile instructions and resolves their configured Codex runtime.
 @Injectable()
 export class AgentProfileService {
   constructor(
@@ -14,6 +15,7 @@ export class AgentProfileService {
   ) {}
 
   async list() {
+    // The filesystem defines available roles; persisted records supply model choices.
     const root = join(process.cwd(), 'agents');
     const entries = await readdir(root, { withFileTypes: true });
     const roles = entries
@@ -50,6 +52,7 @@ export class AgentProfileService {
   }
 
   async load(role: string) {
+    // Hash the profile and skills so sessions can record the exact instruction version.
     if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(role)) throw new BadRequestException(`Invalid agent profile: ${role}`);
     const profilePath = join(process.cwd(), 'agents', role, 'AGENTS.md');
     const profile = await readFile(profilePath, 'utf8');

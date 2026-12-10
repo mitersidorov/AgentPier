@@ -11,4 +11,19 @@ A managed session connects a task or assignment to a Codex App Server thread and
 
 Technical turn completion and the orchestrator's acceptance of a task are distinct. See [tasks](../tasks/README.md) and [orchestration](../orchestration/README.md).
 
-Implementation: `SessionService` reads task sessions/messages; `CodexSessionCoordinatorService` normalizes events and persists lifecycle changes; `TaskOrchestratorService` handles recovery and follow-up actions.
+## Lifecycle and file map
+
+An analysis or assignment creates a new Codex thread and a Manager session record linking the thread to its task, profile, and selected application. Codex notifications update turn status, messages, questions, and results through `CodexSessionCoordinatorService`. A follow-up message starts another turn in the same task-owned thread and updates the saved turn ID; it does not create a new assignment unless the orchestrator asks for one.
+
+After a Manager restart, saved active sessions are marked detached. `AgentEventService` asks App Server for the saved or latest turn and records a confirmed running, terminal, or unknown state. `wait_for_agent_events` reads persisted session state, so a completion immediately before subscription can still be found. A timeout reports no observed event; it does not prove that the agent is still running.
+
+| File | Responsibility |
+| --- | --- |
+| `sessions.module.ts` | Exposes task-session reads to other domains. |
+| `services/session.service.ts` | Fetches task-scoped sessions and saved agent messages. |
+| `../orchestration/services/codex-session-coordinator.service.ts` | Persists lifecycle changes and normalizes App Server events. |
+| `../orchestration/services/agent-event.service.ts` | Reconciles detached turns and supplies event waits. |
+| `../orchestration/services/task-orchestrator.service.ts` | Sends follow-ups, answers questions, and handles cancellation. |
+| `../integrations/codex/services/codex-app-server.service.ts` | Reads and controls actual Codex threads and turns over WebSocket. |
+
+Manager can report its last saved status when App Server is unavailable, but it cannot assert an unknown turn completed successfully. See [tasks](../tasks/README.md) for task acceptance and [Codex integration](../integrations/codex/README.md) for the external connection.

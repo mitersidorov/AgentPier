@@ -6,6 +6,7 @@ import { SearchTasksDto } from '../dto/search-tasks.dto';
 import { TaskPlanDto } from '../dto/task-plan.dto';
 import { DispatchAnalysisDto } from '../dto/dispatch-analysis.dto';
 
+// Presents the task API while orchestration owns running sessions and outcomes.
 @Injectable()
 export class TaskService {
   constructor(
@@ -48,6 +49,7 @@ export class TaskService {
     return this.records.searchTasks(input);
   }
   async summary(taskId: string) {
+    // Return enough task, assignment, and session state for a compact MCP read.
     const { task, sessions, subtasks } = await this.orchestration.status(taskId);
     return {
       taskId: task.id,

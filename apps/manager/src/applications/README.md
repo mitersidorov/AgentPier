@@ -11,4 +11,17 @@ An application is a product component an agent can be assigned to, such as an AP
 
 Application and repository records are configuration, not running processes. See [projects](../projects/README.md) for path boundaries and [orchestration](../orchestration/README.md) for execution.
 
-Implementation: `ApplicationService` validates record ownership and links; `ManagerService` validates host paths and remote URL shape.
+## Request path and file map
+
+`manage_applications` has three actions. `list` returns the project's applications and repositories. `register` requires a named existing path; `update` changes an existing record. `ApplicationService` checks the action, record kind, project ownership, and repository link before passing a write to `ManagerService`. The record policy then checks host path containment and remote URL shape. A repository link cannot point into another project.
+
+| File | Responsibility |
+| --- | --- |
+| `applications.module.ts` | Exposes application operations to MCP and other domains. |
+| `services/application.service.ts` | Implements list/register/update rules and checks project-owned repository links. |
+| `dto/manage-applications.dto.ts` | Defines the three actions and allowed application or repository fields. |
+| `../manager/services/manager.service.ts` | Persists application and repository records. |
+| `../manager/services/manager-record-policy.service.ts` | Checks absolute Mac paths, project-root containment, remote URL shape, and secrets. |
+| `../orchestration/services/managed-agent-session.service.ts` | Includes selected application configuration in the agent's task context. |
+
+`localPort` is configuration for the agent's local run; saving it does not start the app or bind the port. The dashboard displays the configured value through its read model. See [projects](../projects/README.md) for the containing project and [orchestration](../orchestration/README.md) for how a work directory is chosen.

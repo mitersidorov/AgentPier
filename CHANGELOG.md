@@ -11,6 +11,7 @@ Each entry is tagged with the branch it was made on.
 - Split MCP transport, JSON-RPC handling, tool catalog, and tool dispatch into clear boundaries without changing tool contracts.
 - Clarified managed-agent release-operation handoff and the related instructions, documentation, and tests.
 - Expanded Backend Developer guidance for thin NestJS controllers and behavior-preserving structural refactors.
+- Separated Manager record validation and project deletion from persistence, and moved event waiting and detached-session reconciliation out of task orchestration. Added a route check for every advertised MCP tool.
 
 ---
 

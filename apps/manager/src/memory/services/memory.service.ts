@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto';
 import { ManagerService } from '../../manager/services/manager.service';
 import { UpdateProjectContextDto } from '../dto/update-project-context.dto';
 
+// Maintains project-owned instructions and memory with explicit confirmation.
 @Injectable()
 export class MemoryService {
   constructor(private readonly records: ManagerService) {}
 
   async update(input: UpdateProjectContextDto) {
+    // Editing confirmed instruction content returns it to draft unless reconfirmed.
     if ((await this.records.get(input.projectId)).kind !== 'project')
       throw new BadRequestException('projectId must refer to a project');
     const data = { ...input.data } as Record<string, any>;

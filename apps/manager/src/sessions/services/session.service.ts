@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ManagerService } from '../../manager/services/manager.service';
 
+// Provides task-scoped session and message reads from persisted records.
 @Injectable()
 export class SessionService {
   constructor(private readonly records: ManagerService) {}

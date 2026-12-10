@@ -1,3 +1,4 @@
+// Shared schemas keep related tool declarations consistent; DTOs enforce inputs at runtime.
 const taskPlanSchema = {
   type: 'object',
   properties: {
@@ -88,6 +89,7 @@ const taskPlanSchema = {
   additionalProperties: false,
 };
 
+// Fields accepted for project instructions and confirmed memory records.
 const contextDataSchema = {
   type: 'object',
   properties: {
@@ -108,6 +110,7 @@ const contextDataSchema = {
   additionalProperties: false,
 };
 
+// Common action payload; manage_applications narrows it by record kind below.
 const applicationDataSchema = {
   type: 'object',
   properties: {
@@ -123,6 +126,7 @@ const applicationDataSchema = {
   additionalProperties: false,
 };
 
+// App-only fields, including the configured local run port.
 const appDataSchema = {
   type: 'object',
   properties: {
@@ -137,6 +141,7 @@ const appDataSchema = {
   additionalProperties: false,
 };
 
+// Repository-only fields; remote URLs do not belong to app records.
 const repositoryDataSchema = {
   type: 'object',
   properties: {
@@ -149,6 +154,7 @@ const repositoryDataSchema = {
   additionalProperties: false,
 };
 
+// MCP client hints are descriptive and do not replace server authorization.
 type ToolAnnotations = {
   readOnlyHint: boolean;
   destructiveHint: boolean;
@@ -163,13 +169,16 @@ type McpTool = {
   annotations: ToolAnnotations;
 };
 
+// Public tools returned by tools/list, grouped by the capability they expose.
 export const MCP_TOOLS: McpTool[] = [
+  // Manager and dependency status.
   {
     name: 'manager_status',
     description: 'Check Manager, MySQL and the live Codex app-server WebSocket',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  // Project and application configuration.
   {
     name: 'list_projects',
     description: 'List registered projects',
@@ -265,6 +274,7 @@ export const MCP_TOOLS: McpTool[] = [
       ],
     },
   },
+  // Universal profiles and the live Codex model catalog.
   {
     name: 'list_agents',
     description: 'List the available stack profiles, instruction/skill versions, and persisted default models',
@@ -299,6 +309,7 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
   },
+  // Confirmed project instructions and memory.
   {
     name: 'get_project_context',
     description: 'Read project instructions, registered apps and confirmed project memory',
@@ -326,6 +337,7 @@ export const MCP_TOOLS: McpTool[] = [
       required: ['projectId', 'kind', 'data'],
     },
   },
+  // Task creation and optional read-only analysis.
   {
     name: 'analyze_task',
     description:
@@ -366,6 +378,7 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
   },
+  // User-confirmed plans and explicit execution decisions.
   {
     name: 'save_plan',
     description: 'Save or replace a draft plan after discussion of analysis results',
@@ -417,6 +430,7 @@ export const MCP_TOOLS: McpTool[] = [
       required: ['taskId', 'subtaskId', 'result', 'evidence', 'userConfirmed'],
     },
   },
+  // Compact status and history reads.
   {
     name: 'get_task_status',
     description: 'Get task, subtask, Codex session and reconnect state',
@@ -459,6 +473,7 @@ export const MCP_TOOLS: McpTool[] = [
       required: ['projectId'],
     },
   },
+  // Meaningful agent events without active model polling.
   {
     name: 'wait_for_agent_events',
     description:
@@ -476,6 +491,7 @@ export const MCP_TOOLS: McpTool[] = [
       required: ['projectId'],
     },
   },
+  // Task-owned messages, follow-ups, and cancellation.
   {
     name: 'get_agent_messages',
     description: 'Read agent questions, streamed messages and user replies',
@@ -520,6 +536,7 @@ export const MCP_TOOLS: McpTool[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: { taskId: { type: 'string', format: 'uuid' } }, required: ['taskId'] },
   },
+  // Orchestrator-selected decisions and individual assignments.
   {
     name: 'record_orchestration_decision',
     description: 'Append an orchestrator-selected decision to a task record; this does not execute work',
@@ -595,6 +612,7 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
   },
+  // Database backup operations.
   {
     name: 'backup_database',
     description:
@@ -608,6 +626,7 @@ export const MCP_TOOLS: McpTool[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: {} },
   },
+  // Observed local Codex token aggregates.
   {
     name: 'get_token_usage',
     description: 'Get compact observed Codex token totals, categories, trends, projects, agents, models, and sessions',
@@ -628,4 +647,5 @@ export const MCP_TOOLS: McpTool[] = [
   },
 ];
 
+// Reject unknown top-level arguments unless a tool schema explicitly says otherwise.
 for (const tool of MCP_TOOLS) tool.inputSchema.additionalProperties ??= false;

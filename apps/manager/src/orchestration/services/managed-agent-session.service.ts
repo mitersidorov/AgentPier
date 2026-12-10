@@ -28,6 +28,7 @@ export class ManagedAgentSessionService {
     focus: string,
     skillNames?: string[],
   ) {
+    // Start a fresh read-only thread with selected skills and confirmed project context.
     const profile = await this.profiles.load(profileRole);
     const skills = selectSkills(profile.skills, skillNames ?? profile.defaultSkillNames);
     const context = await this.records.getProjectContext(task.projectId);
@@ -108,6 +109,7 @@ export class ManagedAgentSessionService {
     cwd: string,
     dependencies: Record<string, any>,
   ) {
+    // Persist the approved step and branch context before starting its agent turn.
     const task = await this.records.get(taskId);
     if (task.data.status === 'cancelled') throw new Error('Task was cancelled before this step started');
     const profileId = String(step.profile);
@@ -286,6 +288,7 @@ export class ManagedAgentSessionService {
   }
 
   private contextText(context: any) {
+    // Include confirmed instructions, app configuration, and repositories in the prompt.
     const projectMetadata = Object.fromEntries(
       Object.entries(context.project.data || {}).filter(([key]) => key !== 'instructions' && key !== 'constraints'),
     );

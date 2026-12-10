@@ -13,4 +13,20 @@ AgentPier connects an external Codex orchestrator to local Codex App Server agen
 
 AgentPier does not provide automatic decomposition, assignment scheduling, required review/QA, acceptance, or task retries. It does not impose an artificial parallelism limit. See [task history](../tasks/README.md), [sessions](../sessions/README.md), and [agent profiles](../agents/README.md).
 
-Implementation: `TaskOrchestratorService`, `ManagedAgentSessionService`, `CodexSessionCoordinatorService`, and the Codex App Server WebSocket integration under `integrations/codex/`.
+## Assignment path and file map
+
+For read-only analysis, the orchestrator chooses a profile and registered application, then Manager checks ownership and path before starting a new thread. For execution, Manager checks the approved plan, chosen step, working directory, and exact target branch, creates an assignment record, then starts a separate thread with the profile's model, instructions, selected skills, and confirmed project context. Manager records the resulting thread and turn IDs. App Server events update that record; the orchestrator later assesses the work and records its decision.
+
+The event waiter subscribes to significant changes and checks saved state again after subscribing, avoiding a gap at the start of a wait. It can return a question or finished turn, or a timeout. Recovery reads the actual App Server turn when available and preserves unknown state when it cannot confirm completion. Neither path silently retries development.
+
+| File | Responsibility |
+| --- | --- |
+| `orchestration.module.ts` | Connects profiles, records, sessions, and Codex integration. |
+| `services/task-orchestrator.service.ts` | Coordinates analysis/assignment dispatch, follow-ups, cancellation, results, and explicit outcomes. |
+| `services/managed-agent-session.service.ts` | Builds agent context, checks the selected branch, and starts managed turns in the validated directory. |
+| `services/codex-session-coordinator.service.ts` | Persists sessions, messages, and normalized App Server lifecycle events. |
+| `services/agent-event.service.ts` | Waits on meaningful persisted changes and reconciles detached sessions after restart. |
+| `types/orchestration-step.type.ts` | Defines the approved step data used for dispatch. |
+| `../integrations/codex/services/codex-app-server.service.ts` | Provides the host WebSocket operations used by these services. |
+
+See [tasks](../tasks/README.md) for approval and outcome semantics, [sessions](../sessions/README.md) for saved state, and [Codex integration](../integrations/codex/README.md) for the external runtime.

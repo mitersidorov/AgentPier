@@ -9,6 +9,7 @@ import { TokenUsageService } from '../../token-usage/services/token-usage.servic
 import { TokenUsageQueryDto } from '../../token-usage/dto/token-usage-query.dto';
 import { AGENTPIER_VERSION } from '../../common/version';
 
+// Serves read-only dashboard views; mutations use the separate MCP route.
 @Controller('dashboard')
 export class DashboardController {
   constructor(
@@ -20,6 +21,7 @@ export class DashboardController {
   ) {}
 
   @Get('status') async systemStatus() {
+    // Combine independent dependency checks without changing their state.
     const [database, appServer, backupStorage] = await Promise.all([
       this.manager.databaseStatus(),
       this.codex.status(),

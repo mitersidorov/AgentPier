@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { McpRequestDto } from '../dto/mcp-request.dto';
 import { McpProtocolService } from '../services/mcp-protocol.service';
 
+// Adapts the local HTTP route to MCP protocol responses only.
 @Controller('mcp')
 export class McpController {
   constructor(private readonly protocol: McpProtocolService) {}

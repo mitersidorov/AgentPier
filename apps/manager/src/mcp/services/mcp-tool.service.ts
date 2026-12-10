@@ -43,6 +43,7 @@ export class McpToolService {
   }
 
   private async callTool(name: string, args: Record<string, any>): Promise<unknown> {
+    // Route only; project, task, backup, and usage rules stay with their services.
     switch (name) {
       case 'manager_status':
         return {

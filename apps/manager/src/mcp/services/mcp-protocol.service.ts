@@ -10,6 +10,7 @@ export class McpProtocolService {
   constructor(private readonly toolService: McpToolService) {}
 
   async handle(message: McpRequestDto) {
+    // Separate JSON-RPC method errors from tool-level isError results.
     const send = (payload: Record<string, any>) => ({ status: 200, body: payload });
     const id = message.id ?? null;
     if (message.id !== undefined && message.id !== null && !['string', 'number'].includes(typeof message.id)) {
