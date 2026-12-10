@@ -1,6 +1,6 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { McpController } from '../controllers/mcp.controller';
+import { createMcpController } from './mcp-controller.fixture';
 import { TaskService } from '../../tasks/services/task.service';
 import { TaskOrchestratorService } from '../../orchestration/services/task-orchestrator.service';
 
@@ -15,7 +15,7 @@ describe('MCP record management tools', () => {
     execute: jest.fn().mockResolvedValue({ id: 'task-id', data: { status: 'executing' } }),
     recordAssignmentOutcome: jest.fn().mockResolvedValue({ id: 'subtask-id' }),
   };
-  const controller = new McpController(
+  const controller = createMcpController(
     {} as any,
     {} as any,
     {} as any,
@@ -27,9 +27,9 @@ describe('MCP record management tools', () => {
     {} as any,
   );
 
-  const call = async (name: string, args: object) => {
+  const call = async (name: string, args: object, target = controller) => {
     const response = { status: jest.fn().mockReturnThis(), json: jest.fn((value) => value) };
-    return controller.handle(
+    return target.handle(
       { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } as any,
       response as any,
     );
@@ -203,25 +203,43 @@ describe('MCP record management tools', () => {
       updateTask: jest.fn(),
     };
     const orchestration = new TaskOrchestratorService(records as any, {} as any, {} as any, {} as any, {} as any);
-    (controller as any).tasks = new TaskService({} as any, orchestration);
+    const outcomeController = createMcpController(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      projects as any,
+      applications as any,
+      {} as any,
+      new TaskService({} as any, orchestration),
+      {} as any,
+    );
 
-    const result = await call('record_assignment_outcome', {
-      taskId: task.id,
-      subtaskId,
-      status: 'completed',
-      outcome: 'Worker finished',
-      evidence: ['Focused test passed'],
-    });
+    const result = await call(
+      'record_assignment_outcome',
+      {
+        taskId: task.id,
+        subtaskId,
+        status: 'completed',
+        outcome: 'Worker finished',
+        evidence: ['Focused test passed'],
+      },
+      outcomeController,
+    );
 
     expect(result.result.isError).toBeUndefined();
     expect(records.update).toHaveBeenCalledWith(subtaskId, expect.objectContaining({ status: 'completed' }));
     expect(records.updateTask).not.toHaveBeenCalled();
 
-    const statusResult = await call('record_orchestration_task_status', {
-      taskId: task.id,
-      status: 'completed',
-      decision: 'LLM reviewed the assignment and completed the task',
-    });
+    const statusResult = await call(
+      'record_orchestration_task_status',
+      {
+        taskId: task.id,
+        status: 'completed',
+        decision: 'LLM reviewed the assignment and completed the task',
+      },
+      outcomeController,
+    );
 
     expect(statusResult.result.isError).toBeUndefined();
     expect(records.updateTask).toHaveBeenCalledWith(task.id, {

@@ -30,11 +30,13 @@ export class CodexSessionCoordinatorService {
   }
 
   async detachActiveSessions() {
+    // A restart invalidates attachment until App Server state is checked again.
     const active = await this.records.listActiveSessions();
     for (const session of active) await this.records.update(session.id, { ...session.data, attached: false });
   }
 
   async handleEvent(event: any) {
+    // Journal useful notifications, then update session state for questions and terminal turns.
     const method = event.method;
     const rawParams = event.params || {};
     const params = this.redact(rawParams);
@@ -124,6 +126,7 @@ export class CodexSessionCoordinatorService {
   }
 
   async waitForTurn(_threadId: string, turnId: string, timeoutMs: number) {
+    // A cached terminal event also covers completion before a waiter subscribes.
     const known = this.terminalTurns.get(turnId);
     if (known) return known;
     return new Promise<any>((resolve, reject) => {

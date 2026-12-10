@@ -7,6 +7,7 @@ import { EventEmitter } from 'node:events';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { AGENTPIER_VERSION } from '../../../common/version';
 
+// Owns the host App Server WebSocket and its thread, turn, and command RPCs.
 @Injectable()
 export class CodexAppServerService implements OnModuleDestroy {
   private readonly url = process.env.CODEX_APP_SERVER_URL || 'ws://host.docker.internal:4500';
@@ -42,6 +43,7 @@ export class CodexAppServerService implements OnModuleDestroy {
   }
 
   async connect(): Promise<any> {
+    // Reuse an initialized socket or one in-flight handshake across callers.
     if (this.socket?.readyState === WebSocket.OPEN && this.initialized) return this.initialized;
     if (this.connecting) return this.connecting.then(() => this.initialized);
     this.connecting = new Promise<void>((resolve, reject) => {
@@ -106,6 +108,7 @@ export class CodexAppServerService implements OnModuleDestroy {
     mode: 'read-only' | 'workspace-write';
     model?: string;
   }) {
+    // Always create a managed thread with the supplied profile instructions.
     const sandbox = input.mode === 'read-only' ? 'read-only' : 'danger-full-access';
     const started = await this.request('thread/start', {
       cwd: input.cwd,
@@ -181,6 +184,7 @@ export class CodexAppServerService implements OnModuleDestroy {
     releaseOperations?: ReleaseOperation[];
     dockerSocketPath?: string;
   }) {
+    // Keep analysis read-only and validate optional host/release capabilities.
     if (input.releaseOperations !== undefined && input.mode !== 'workspace-write')
       throw new Error('Release scope requires workspace-write execution');
     if (input.dockerSocketPath && input.mode !== 'workspace-write')
@@ -253,6 +257,7 @@ export class CodexAppServerService implements OnModuleDestroy {
   }
 
   async stopTurnAndWait(threadId: string, turnId: string, timeoutMs = 60000) {
+    // Project deletion needs confirmed terminal state, not an interrupt acknowledgment.
     const deadline = Date.now() + timeoutMs;
     const request = async (method: string, params: Record<string, any>) => {
       const remaining = deadline - Date.now();
@@ -297,6 +302,7 @@ export class CodexAppServerService implements OnModuleDestroy {
     write = false,
     releaseOperations?: ReleaseOperation[],
   ) {
+    // Host commands run through App Server with the selected sandbox or release policy.
     const releasePolicy =
       releaseOperations === undefined ? undefined : await this.releasePolicy(cwd, releaseOperations);
     const result = await this.request(
@@ -378,6 +384,7 @@ export class CodexAppServerService implements OnModuleDestroy {
   }
 
   private rawRequest(method: string, params: Record<string, any>, timeoutMs = 15000): Promise<any> {
+    // Track each RPC until its response, timeout, or socket loss.
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN)
       return Promise.reject(new Error('Codex app-server WebSocket is not connected'));
     const id = String(++this.id);
@@ -392,6 +399,7 @@ export class CodexAppServerService implements OnModuleDestroy {
   }
 
   private onMessage(raw: string) {
+    // Resolve RPC replies; emit notifications and decline unexpected approval prompts.
     let message: RpcMessage;
     try {
       message = JSON.parse(raw);

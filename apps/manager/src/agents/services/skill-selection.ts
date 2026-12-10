@@ -14,6 +14,7 @@ export function selectSkills(skills: Skill[], requested?: string[]) {
 }
 
 export function skillEvidence(skills: Skill[]) {
+  // Persist only enough skill metadata to explain the session's instruction set.
   return skills.map((skill) => ({
     path: skill.path,
     contentHash: createHash('sha256').update(skill.content).digest('hex'),

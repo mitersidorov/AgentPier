@@ -8,6 +8,7 @@ import { SnapshotTable } from '../types/snapshot-table.type';
 import { LoggingService } from '../../common/logging/services/logging.service';
 import { ManagerService } from '../../manager/services/manager.service';
 
+// Creates logical MySQL backups, verifies isolated restores, and applies retention.
 @Injectable()
 export class BackupService {
   private readonly prefix = (process.env.S3_PREFIX || 'agentpier/').replace(/^\/+|\/*$/g, '') + '/';
@@ -29,6 +30,7 @@ export class BackupService {
   }
 
   async createBackup(type: string, verifyRestore = false) {
+    // Persist an operation record before snapshotting so failures remain visible.
     const startedAt = new Date().toISOString();
     this.logger.info('Starting database backup', { type, verifyRestore });
     const operation = await this.manager.create('backup', {
@@ -86,6 +88,7 @@ export class BackupService {
   }
 
   private async captureSnapshot() {
+    // Read schema and rows from one repeatable-read transaction.
     const queryRunner = this.source.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -119,6 +122,7 @@ export class BackupService {
   }
 
   private async restoreAndVerify(key: string, expectedDigest: string) {
+    // Restore only into the designated test database, then compare content digests.
     if (
       !/^agentpier_restore_test(?:_[a-z0-9]+)?$/.test(this.restoreDatabase) ||
       this.restoreDatabase === this.source.options.database

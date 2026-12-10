@@ -11,4 +11,20 @@ Token Usage shows locally observed Codex consumption so a user can compare orche
 
 The total is the consumption visible in accessible local journals, not guaranteed total OpenAI subscription usage. Missing journals or metadata limit attribution. There are no token budgets, automatic stops, cost estimates, or model changes based on usage.
 
-Implementation: `TokenCollectorService` reads journal formats; `TokenUsageService` aggregates MySQL samples; the frontend renders the dashboard. See [dashboard](../dashboard/README.md).
+## From journal to chart
+
+`TokenCollectorService` scans configured journal roots and continues from persisted file offsets. It tolerates partially written JSONL lines and records session metadata and positive usage deltas in MySQL. Session IDs prevent the same Codex session from being counted twice when files are rescanned or moved. Managed-agent attribution comes from saved AgentPier sessions; orchestrator attribution requires evidence of AgentPier MCP use in the local journal. Unknown ownership stays unassigned.
+
+`TokenUsageService.summary` queries samples within a requested period and combines the same filters for totals, categories, project/agent breakdowns, and hourly/daily/weekly/monthly buckets. `/dashboard/token-usage` and MCP `get_token_usage` call this service. The frontend chooses which aggregates to display; the API can also return model and session details that the Token Usage screen does not show.
+
+| File | Responsibility |
+| --- | --- |
+| `token-usage.module.ts` | Registers collection and aggregate services. |
+| `services/token-collector.service.ts` | Reads Codex journals incrementally and persists metadata, offsets, and token deltas. |
+| `services/token-usage.service.ts` | Applies filters and returns aggregate totals, trends, and breakdowns. |
+| `dto/token-usage-query.dto.ts` | Validates period and attribution filters. |
+| `entities/` | Stores per-session metadata, per-file offsets, and token samples. |
+| `../dashboard/controllers/dashboard.controller.ts` | Exposes read-only aggregates to the frontend. |
+| `../mcp/services/mcp-tool.service.ts` | Exposes the same aggregate service to an orchestrator. |
+
+Collection is best effort and independent of agent dispatch. A missing journal means missing observable usage, not zero subscription usage. See [dashboard](../dashboard/README.md) and [Codex integration](../integrations/codex/README.md).

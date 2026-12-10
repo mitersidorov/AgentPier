@@ -54,6 +54,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   async scanOnce() {
+    // Scan journals independently; a bad file must not block agent execution.
     if (this.scanning) return;
     this.scanning = true;
     try {
@@ -132,6 +133,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async scanFile(path: string, managed: Map<string, any>) {
+    // Persist byte offsets only through complete JSONL lines so partial writes can resume.
     const hash = createHash('sha256').update(path).digest('hex');
     const cursors = this.database.getRepository(CodexTokenCursor);
     const saved = await cursors.findOneBy({ pathHash: hash });
@@ -190,6 +192,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async handleEntry(entry: any, context: FileContext, managed: Map<string, any>) {
+    // Extract only session metadata, AgentPier use, and cumulative token counters.
     if (!entry || typeof entry !== 'object') return;
     const payload = entry.payload || {};
     if (entry.type === 'session_meta') this.applyMetadata(payload, context);
@@ -231,6 +234,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private category(context: FileContext, managed: Map<string, any>, previous?: CodexTokenSession | null) {
+    // Attribute a session only when saved links or journal evidence identify its role.
     if (managed.has(context.sessionId || '') || context.originator === 'agentpier-manager') return 'managed_agent';
     if (context.originator === 'Codex Desktop' && (context.usesAgentPier || previous?.category === 'orchestrator'))
       return 'orchestrator';
@@ -238,6 +242,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async persistUsage(context: FileContext, managed: Map<string, any>, raw: Usage, observedAt: Date) {
+    // Lock the session counter and save only positive deltas to avoid double counting.
     await this.database.transaction(async (manager) => {
       const sessions = manager.getRepository(CodexTokenSession);
       const samples = manager.getRepository(CodexTokenSample);
@@ -300,6 +305,7 @@ export class TokenCollectorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async updateMetadata(context: FileContext, managed: Map<string, any>) {
+    // Preserve uncertain project ownership instead of distributing usage heuristically.
     const sessions = this.database.getRepository(CodexTokenSession);
     const row = await sessions.findOneBy({ sessionId: context.sessionId! });
     if (!row) return;

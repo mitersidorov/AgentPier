@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { LoggingService } from '../../logging/services/logging.service';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 
+// Map HTTP statuses to the stable error codes returned by Manager routes.
 function statusToCode(status: number): string {
   const map: Record<number, string> = {
     400: 'BAD_REQUEST',
@@ -17,6 +18,7 @@ function statusToCode(status: number): string {
   return map[status] ?? 'UNKNOWN_ERROR';
 }
 
+// Normalizes HTTP failures and logs server errors without exposing raw exceptions.
 @Catch()
 export class AppExceptionFilter implements ExceptionFilter {
   constructor(private readonly logger: LoggingService) {}

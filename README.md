@@ -43,7 +43,7 @@ docker compose ps
 
 Manager runs at <http://localhost:3100> and serves the local [MCP interface](apps/manager/src/mcp/README.md) at <http://localhost:3100/mcp>. The frontend runs separately at <http://localhost:3101>. MySQL data lives in a named Compose volume. `docker compose down` keeps it; `docker compose down -v` removes it.
 
-Codex App Server runs **outside Docker**, normally on Mac port 4500. Manager connects to `ws://host.docker.internal:4500`. Register absolute Mac paths for projects, apps, and repositories; Manager sends those paths to App Server and does not mount checkouts into its container. `manager_status` checks both App Server HTTP readiness and a real WebSocket connection. A hosted MCP client needs a separately configured tunnel to Manager port 3100; the frontend is not the MCP route. See [MCP setup and tool contracts](docs/mcp.md).
+Codex App Server runs **outside Docker**, normally on Mac port 4500. Manager connects to `ws://host.docker.internal:4500`. Register absolute Mac paths for projects, apps, and repositories; Manager sends those paths to App Server and does not mount checkouts into its container. `manager_status` checks both App Server HTTP readiness and a real WebSocket connection. See the [Codex App Server integration](apps/manager/src/integrations/codex/README.md). A hosted MCP client needs a separately configured tunnel to Manager port 3100; the frontend is not the MCP route. See [MCP setup and tool contracts](docs/mcp.md) and the [GitHub integration boundary](apps/manager/src/integrations/github/README.md).
 
 For development without rebuilding Manager on each change, run `npm ci`, configure local MySQL in `.env`, then `npm run migration:run` and `npm run start:dev`. The production Compose startup runs migrations with schema synchronization disabled. Relevant source is under `apps/manager/src/`, agent profiles under `agents/`, and the static frontend under `apps/frontend/`.
 
@@ -63,7 +63,7 @@ A Context view answers **who uses AgentPier and which external systems it depend
 
 [PlantUML source](docs/architecture/c4-container.puml)
 
-For record relationships and confirmation rules, see the [domain model](docs/domain-model.md). For the full MCP tool reference, see [MCP contracts](docs/mcp.md).
+For record relationships and confirmation rules, see the [domain model](docs/domain-model.md) and [Manager records](apps/manager/src/manager/README.md). For the full MCP tool reference, see [MCP contracts](docs/mcp.md).
 
 ## Checks and release version
 

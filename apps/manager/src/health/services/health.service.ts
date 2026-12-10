@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { HealthResponseDto } from '../dto/health-response.dto';
 
+// Reports process metadata without probing external dependencies.
 @Injectable()
 export class HealthService {
   getHealth(): HealthResponseDto {

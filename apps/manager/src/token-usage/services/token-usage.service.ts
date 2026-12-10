@@ -12,6 +12,7 @@ export class TokenUsageService {
   ) {}
 
   async summary(input: TokenUsageQueryDto) {
+    // Apply one filter set to totals, trends, and every breakdown.
     const from = input.from ? new Date(input.from) : new Date(Date.now() - 30 * 86400000);
     const to = input.to ? new Date(input.to) : new Date();
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to)

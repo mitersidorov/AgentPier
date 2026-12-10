@@ -2,17 +2,27 @@ import { validReleaseOperations } from '../../tasks/types/release-operation.type
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { isAbsolute, relative, resolve } from 'node:path';
-import { In, Not, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { ManagerRecord } from '../entities/manager-record.entity';
 import { CodexAppServerService } from '../../integrations/codex/services/codex-app-server.service';
+import { ManagerRecordPolicyService } from './manager-record-policy.service';
+import { ManagerProjectDeletionService } from './manager-project-deletion.service';
 
+// Provides shared record persistence and task/profile reads to domain services.
 @Injectable()
 export class ManagerService {
   constructor(
     @InjectRepository(ManagerRecord) private readonly records: Repository<ManagerRecord>,
     @Optional() private readonly codex?: CodexAppServerService,
-  ) {}
+    @Optional() policy?: ManagerRecordPolicyService,
+    @Optional() projectDeletion?: ManagerProjectDeletionService,
+  ) {
+    this.policy = policy || new ManagerRecordPolicyService(records, codex);
+    this.projectDeletion = projectDeletion || new ManagerProjectDeletionService(records, codex);
+  }
+
+  private readonly policy: ManagerRecordPolicyService;
+  private readonly projectDeletion: ManagerProjectDeletionService;
 
   list(kind?: string, projectId?: string) {
     return this.records.find({
@@ -57,6 +67,7 @@ export class ManagerService {
     status?: string;
     limit?: number;
   }) {
+    // Search task JSON and related assignment records within one project.
     const project = await this.get(input.projectId);
     if (project.kind !== 'project') throw new BadRequestException('projectId must identify a project');
     const query = this.records
@@ -118,13 +129,13 @@ export class ManagerService {
   }
 
   async create(kind: string, body: Record<string, any>, projectId?: string) {
-    this.validateKind(kind);
+    this.policy.validateKind(kind);
     const data = { ...body };
-    this.assertNoSecrets(data);
+    this.policy.assertNoSecrets(data);
     const name = typeof data.name === 'string' ? data.name : null;
-    if (kind === 'app' || kind === 'repository') await this.validateLocalPath(data.path, projectId);
-    if (kind === 'project' && data.path) await this.validateLocalPath(data.path);
-    if (kind === 'repository' && data.remoteUrl) this.validateRemoteUrl(data.remoteUrl);
+    if (kind === 'app' || kind === 'repository') await this.policy.validateLocalPath(data.path, projectId);
+    if (kind === 'project' && data.path) await this.policy.validateLocalPath(data.path);
+    if (kind === 'repository' && data.remoteUrl) this.policy.validateRemoteUrl(data.remoteUrl);
     const row = this.records.create({ id: randomUUID(), kind, projectId: projectId || null, name, data });
     return this.records.save(row);
   }
@@ -138,10 +149,10 @@ export class ManagerService {
       ...row.data,
       ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
     };
-    this.assertNoSecrets(data);
+    this.policy.assertNoSecrets(data);
     if (['app', 'repository', 'project'].includes(row.kind) && data.path)
-      await this.validateLocalPath(data.path, row.projectId || undefined);
-    if (row.kind === 'repository' && data.remoteUrl) this.validateRemoteUrl(data.remoteUrl);
+      await this.policy.validateLocalPath(data.path, row.projectId || undefined);
+    if (row.kind === 'repository' && data.remoteUrl) this.policy.validateRemoteUrl(data.remoteUrl);
     row.data = data;
     row.name = typeof data.name === 'string' ? data.name : row.name;
     return this.records.save(row);
@@ -154,58 +165,13 @@ export class ManagerService {
     return this.records.save(profile);
   }
 
-  async deleteProjectCascade(projectId: string) {
-    const project = await this.get(projectId);
-    if (project.kind !== 'project') throw new BadRequestException('projectId must refer to a project');
-    await this.stopProjectTurns(projectId);
-    return this.records.manager.transaction(async (transaction) => {
-      const records = transaction.getRepository(ManagerRecord);
-      const project = await records.findOneBy({ id: projectId });
-      if (!project) throw new NotFoundException(`Record ${projectId} not found`);
-      if (project.kind !== 'project') throw new BadRequestException('projectId must refer to a project');
-
-      const dependents = await records.delete({ projectId, kind: Not(In(['project', 'agent-profile'])) });
-      const deletedProject = await records.delete({ id: projectId, kind: 'project' });
-      return {
-        deleted: true,
-        projectId,
-        deletedRecords: (dependents.affected || 0) + (deletedProject.affected || 0),
-      };
-    });
-  }
-
-  private async stopProjectTurns(projectId: string) {
-    const owned = await this.list(undefined, projectId);
-    const activeStatuses = ['analysis_running', 'executing', 'execution_running', 'running', 'waiting_for_user'];
-    const tasks = owned.filter((row) => row.kind === 'task' && activeStatuses.includes(row.data.status));
-    const sessions = owned.filter((row) => row.kind === 'session');
-    const candidates = sessions.filter(
-      (row) =>
-        activeStatuses.includes(row.data.status) ||
-        tasks.some((task) => task.id === row.data.taskId) ||
-        (row.data.turnId && row.data.status !== 'completed'),
-    );
-    if (tasks.some((task) => !sessions.some((session) => session.data.taskId === task.id)))
-      throw new BadRequestException('Cannot delete project: active task has no verifiable session');
-    if (candidates.some((session) => !session.data.threadId || !session.data.turnId))
-      throw new BadRequestException('Cannot delete project: active session has no verifiable turn');
-    if (!candidates.length) return;
-    if (!this.codex) throw new BadRequestException('Cannot delete project: Codex app-server is unavailable');
-    // Stop scheduling dependent work, but retain every record until external termination is confirmed.
-    for (const task of tasks)
-      await this.updateTask(task.id, { status: 'cancelled', cancelledAt: new Date().toISOString() });
-    const verified = new Set<string>();
-    for (const session of candidates) {
-      const key = `${session.data.threadId}:${session.data.turnId}`;
-      if (verified.has(key)) continue;
-      await this.codex.stopTurnAndWait(session.data.threadId, session.data.turnId);
-      verified.add(key);
-    }
+  deleteProjectCascade(projectId: string) {
+    return this.projectDeletion.deleteProjectCascade(projectId);
   }
 
   async saveAnalysis(projectId: string, request: string) {
     if (!request?.trim()) throw new BadRequestException('The original user request is required');
-    if (this.containsCredential(request)) {
+    if (this.policy.containsCredential(request)) {
       throw new BadRequestException('The request appears to contain a credential. Remove secrets and try again.');
     }
     const project = await this.get(projectId);
@@ -229,6 +195,7 @@ export class ManagerService {
   }
 
   async approvePlan(taskId: string, plan: Record<string, any>) {
+    // Persist only explicitly confirmed plans with a selected branch per step.
     const task = await this.get(taskId);
     if (task.kind !== 'task') throw new BadRequestException('taskId must refer to a task');
     if (plan.explicitlyConfirmed !== true)
@@ -277,6 +244,7 @@ export class ManagerService {
   }
 
   async getProjectContext(projectId: string) {
+    // Keep drafts out of the context passed to new agent sessions.
     const project = await this.get(projectId);
     if (project.kind !== 'project') throw new BadRequestException('projectId must refer to a project');
     const [instructions, memories, applications, repositories] = await Promise.all([
@@ -297,6 +265,7 @@ export class ManagerService {
   async seedProfiles(
     definitions: Array<{ role: string; instructions: string; version: string; defaultModel?: string }>,
   ) {
+    // Refresh file-backed instructions without replacing a user's model choice.
     const existing = await this.list('agent-profile');
     const legacyRoles: Record<string, string[]> = {
       'backend-nestjs': ['backend'],
@@ -337,78 +306,5 @@ export class ManagerService {
       }
     }
     for (const profile of existing) if (!claimed.has(profile.id)) await this.records.delete(profile.id);
-  }
-
-  private validateKind(kind: string) {
-    const allowed = [
-      'project',
-      'app',
-      'repository',
-      'task',
-      'instruction',
-      'skill',
-      'memory',
-      'backup',
-      'session',
-      'subtask',
-      'agent-message',
-      'agent-event',
-    ];
-    if (!allowed.includes(kind)) throw new BadRequestException(`Unsupported record kind: ${kind}`);
-  }
-
-  private validateRemoteUrl(value: unknown) {
-    if (
-      typeof value !== 'string' ||
-      value.length > 2048 ||
-      !/^(https?:\/\/|ssh:\/\/|git@[\w.-]+:)[^\s]+$/.test(value)
-    ) {
-      throw new BadRequestException('remoteUrl must be an HTTPS, SSH or git@ remote URL');
-    }
-    if (/^https?:\/\/[^/]*@/.test(value))
-      throw new BadRequestException('Remote URLs must not contain embedded credentials');
-  }
-
-  private containsCredential(value: string) {
-    return /(\bsk-[A-Za-z0-9_-]{12,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bAKIA[A-Z0-9]{16}\b|\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*\S+)/i.test(
-      value,
-    );
-  }
-
-  private assertNoSecrets(value: unknown): void {
-    if (!value || typeof value !== 'object') return;
-    for (const [key, child] of Object.entries(value)) {
-      if (/(password|secret|token|api[_-]?key|credential|private[_-]?key)/i.test(key))
-        throw new BadRequestException(`Sensitive field "${key}" cannot be stored in Manager records`);
-      if (typeof child === 'string' && this.containsCredential(child))
-        throw new BadRequestException('A value resembling a credential cannot be stored in Manager records');
-      if (child && typeof child === 'object') this.assertNoSecrets(child);
-    }
-  }
-
-  private async validateLocalPath(path: unknown, projectId?: string) {
-    if (typeof path !== 'string' || !isAbsolute(path))
-      throw new BadRequestException('Local path must be an absolute path');
-    const actualPath = await this.resolveHostPath(path);
-    if (projectId) {
-      const project = await this.get(projectId);
-      const root = project.data.path;
-      if (typeof root !== 'string' || !isAbsolute(root))
-        throw new BadRequestException('Register an absolute project path before adding applications');
-      const actualRoot = await this.resolveHostPath(root);
-      const rel = relative(resolve(actualRoot), resolve(actualPath));
-      if (rel.startsWith('..') || isAbsolute(rel))
-        throw new BadRequestException('Application path must stay inside the registered project directory');
-    }
-  }
-
-  private async resolveHostPath(path: string) {
-    try {
-      return this.codex ? await this.codex.resolveHostPath(path) : resolve(path);
-    } catch (error) {
-      throw new BadRequestException(
-        `Local path must exist and be accessible on the Mac host through Codex app-server: ${error instanceof Error ? error.message : 'path check failed'}`,
-      );
-    }
   }
 }

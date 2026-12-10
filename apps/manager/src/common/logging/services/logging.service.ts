@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
+// Adds a consistent Nest logger context and optional structured metadata.
 @Injectable()
 export class LoggingService {
   private readonly logger: Logger;

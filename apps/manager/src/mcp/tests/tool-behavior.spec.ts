@@ -1,6 +1,6 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { McpController } from '../controllers/mcp.controller';
+import { createMcpController } from './mcp-controller.fixture';
 import { TaskService } from '../../tasks/services/task.service';
 import { TaskOrchestratorService } from '../../orchestration/services/task-orchestrator.service';
 
@@ -17,7 +17,7 @@ describe('MCP focused tool behavior', () => {
     cancel: jest.fn().mockResolvedValue({ id: taskId, data: { status: 'cancelled' } }),
   };
 
-  const controller = new McpController(
+  const controller = createMcpController(
     {} as any,
     {} as any,
     {} as any,
@@ -29,9 +29,9 @@ describe('MCP focused tool behavior', () => {
     {} as any,
   );
 
-  const call = async (name: string, args: object) => {
+  const call = async (name: string, args: object, target = controller) => {
     const response = { status: jest.fn().mockReturnThis(), json: jest.fn((value) => value) };
-    return controller.handle(
+    return target.handle(
       { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } as any,
       response as any,
     );
@@ -137,10 +137,19 @@ describe('MCP focused tool behavior', () => {
       sessionRecords as any,
       coordinator as any,
     );
-    const originalTasks = (controller as any).tasks;
-    (controller as any).tasks = new TaskService({} as any, orchestration);
+    const statusController = createMcpController(
+      {} as any,
+      {} as any,
+      {} as any,
+      backup as any,
+      {} as any,
+      applications as any,
+      {} as any,
+      new TaskService({} as any, orchestration),
+      {} as any,
+    );
 
-    const result = await call('get_task_status', { taskId });
+    const result = await call('get_task_status', { taskId }, statusController);
 
     expect(result.result.isError).toBeUndefined();
     expect(codex.resumeThread).toHaveBeenCalledWith('thread-1');
@@ -149,6 +158,5 @@ describe('MCP focused tool behavior', () => {
       attached: true,
     });
     expect(JSON.parse(result.result.content[0].text).sessions[0].data.attached).toBe(true);
-    (controller as any).tasks = originalTasks;
   });
 });

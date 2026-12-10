@@ -3,6 +3,7 @@ import { LoggingService } from '../../logging/services/logging.service';
 import { HttpRequestOptions } from '../types/http-request-options.interface';
 import { HttpResponse } from '../types/http-response.interface';
 
+// Wraps outbound fetch with configurable timeouts, retries, and response parsing.
 @Injectable()
 export class HttpService {
   private readonly defaultTimeout: number;
@@ -16,6 +17,7 @@ export class HttpService {
   }
 
   async request<T = any>(options: HttpRequestOptions): Promise<HttpResponse<T>> {
+    // Each attempt gets its own abort timer; only a successful response is returned.
     const {
       method,
       url,

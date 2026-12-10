@@ -1,5 +1,4 @@
-import { BadRequestException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { EventEmitter } from 'node:events';
+import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { isAbsolute } from 'node:path';
 import { AgentProfileService } from '../../agents/services/agent-profile.service';
 import { Step } from '../types/orchestration-step.type';
@@ -10,13 +9,15 @@ import { CodexSessionCoordinatorService } from './codex-session-coordinator.serv
 import { DispatchAnalysisDto } from '../../tasks/dto/dispatch-analysis.dto';
 import { ManagedAgentSessionService } from './managed-agent-session.service';
 import { WaitAgentEventsDto } from '../../tasks/dto/wait-agent-events.dto';
+import { AgentEventService } from './agent-event.service';
 
 const TASK_ANALYSIS_RECORD_LIMIT = 500;
 
+// Coordinates explicit task decisions while session and event services own runtime state.
 @Injectable()
 export class TaskOrchestratorService implements OnModuleInit {
-  private readonly logger = new Logger(TaskOrchestratorService.name);
-  private readonly significantEvents = new EventEmitter().setMaxListeners(0);
+  private readonly significantEvents: AgentEventService['significantEvents'];
+  private readonly agentEvents: AgentEventService;
   private readonly sessionCoordinator: CodexSessionCoordinatorService;
   private readonly managedSessions: ManagedAgentSessionService;
   constructor(
@@ -33,168 +34,29 @@ export class TaskOrchestratorService implements OnModuleInit {
         : new CodexSessionCoordinatorService(records);
     this.managedSessions =
       managedSessions || new ManagedAgentSessionService(records, profiles, codex, this.sessionCoordinator);
+    this.agentEvents = new AgentEventService(
+      records,
+      codex,
+      this.sessionCoordinator,
+      (event) => this.handleCodexEvent(event),
+      (error) => this.errorMessage(error),
+    );
+    this.significantEvents = this.agentEvents.significantEvents;
   }
 
   async onModuleInit() {
-    this.codex.events.on('notification', (event) => this.handleNotification(event));
+    this.codex.events.on('notification', (event) => this.agentEvents.handleNotification(event));
     await this.sessionCoordinator.detachActiveSessions();
     // Reconcile turns that ended while Manager was offline without delaying startup.
     setImmediate(() => void this.reconcileDetachedSessions());
   }
 
-  private async reconcileDetachedSessions() {
-    try {
-      for (const session of await this.records.listActiveSessions()) {
-        const { threadId, turnId } = session.data;
-        if (!threadId) continue;
-        try {
-          const turn = turnId
-            ? await this.codex.readTurn(String(threadId), String(turnId))
-            : await this.codex.readLatestTurn(String(threadId));
-          if (!turn && session.data.status === 'starting') {
-            await this.sessionCoordinator.updateSession(session.id, {
-              ...session.data,
-              status: 'unknown',
-              reconnectReason: 'No Codex turn was found after Manager restarted',
-            });
-            continue;
-          }
-          if (turn && !turnId) await this.sessionCoordinator.attachTurn(session.id, String(turn.id));
-          if (turn?.status === 'inProgress') {
-            await this.sessionCoordinator.updateSession(session.id, {
-              ...session.data,
-              turnId: turn.id,
-              status: 'running',
-              attached: true,
-            });
-            continue;
-          }
-          if (!turn || !['completed', 'interrupted', 'failed'].includes(turn.status)) continue;
-          await this.handleCodexEvent({
-            method: turn.status === 'failed' ? 'turn/error' : 'turn/completed',
-            params: { threadId, turn },
-          });
-          this.significantEvents.emit('change');
-        } catch (error) {
-          this.logger.warn(`Could not reconcile saved session ${session.id}: ${this.errorMessage(error)}`);
-        }
-      }
-    } catch (error) {
-      this.logger.warn(`Could not scan saved sessions: ${this.errorMessage(error)}`);
-    }
+  private reconcileDetachedSessions() {
+    return this.agentEvents.reconcileDetachedSessions();
   }
 
-  private handleNotification(event: any) {
-    void this.handleCodexEvent(event)
-      .then(() => {
-        if (['turn/completed', 'turn/error', 'item/tool/requestUserInput'].includes(event.method))
-          this.significantEvents.emit('change');
-      })
-      .catch(() => this.logger.error('Failed to process a Codex app-server notification'));
-  }
-
-  async waitForAgentEvents(input: WaitAgentEventsDto) {
-    // A broad project wait should only surface recent activity. Older unfinished
-    // assignments remain available through status/history or an explicit cursor.
-    const defaultAfter = Date.now() - 300000;
-    const project = await this.records.get(input.projectId);
-    if (project.kind !== 'project') throw new BadRequestException('projectId must identify a project');
-    if (input.taskId) {
-      const task = await this.requireTask(input.taskId);
-      if (task.projectId !== input.projectId) throw new BadRequestException('taskId does not belong to projectId');
-    }
-    const snapshot = async () => {
-      const [sessions, subtasks, messages] = await Promise.all([
-        this.records.list('session', input.projectId),
-        this.records.list('subtask', input.projectId),
-        this.records.list('agent-message', input.projectId),
-      ]);
-      const owned = new Set(
-        subtasks.filter((row) => row.data.taskId === input.taskId || !input.taskId).map((row) => row.id),
-      );
-      const pending = new Map(
-        subtasks.filter((row) => owned.has(row.id) && !row.data.orchestratorOutcome).map((row) => [row.id, row]),
-      );
-      const after = input.after ? Date.parse(input.after) : input.taskId || input.sessionIds?.length ? 0 : defaultAfter;
-      const selected = input.sessionIds?.length ? new Set(input.sessionIds) : null;
-      return sessions
-        .filter(
-          (session) =>
-            (!input.taskId || session.data.taskId === input.taskId) && (!selected || selected.has(session.id)),
-        )
-        .flatMap((session) => {
-          const question = messages.find(
-            (row) => row.data.sessionId === session.id && row.data.kind === 'question' && row.data.status === 'pending',
-          );
-          const status = String(session.data.status || 'unknown');
-          const terminal = ['completed', 'failed', 'cancelled'].includes(status);
-          const completedAt = Date.parse(session.data.completedAt || 0);
-          const recentFollowUp = Boolean(
-            session.data.followUpTurnId &&
-              session.data.completedTurnId === session.data.followUpTurnId &&
-              Date.now() - completedAt < 300000,
-          );
-          const unreviewed =
-            session.data.phase === 'execution'
-              ? pending.has(session.data.subtaskId) || Boolean(input.after) || recentFollowUp
-              : Boolean(input.after) || Date.now() - completedAt < 300000;
-          const time = question?.data.createdAt || session.data.completedAt || session.updatedAt;
-          if (!question && (!terminal || !unreviewed || (after && Date.parse(time) <= after))) return [];
-          return [
-            {
-              type: question ? 'question' : 'turn_finished',
-              projectId: input.projectId,
-              taskId: session.data.taskId,
-              sessionId: session.id,
-              subtaskId: session.data.subtaskId || null,
-              profile: session.data.profile,
-              status: question ? 'waiting_for_user' : status,
-              at: time,
-              ...(question
-                ? { messageId: question.id }
-                : { result: String(session.data.result || '').slice(0, 500), error: session.data.error || null }),
-            },
-          ];
-        })
-        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-        .slice(0, 10);
-    };
-    const immediate = await snapshot();
-    if (immediate.length) return { events: immediate, timedOut: false, observedAt: new Date().toISOString() };
-    const timeoutMs = (input.timeoutSeconds || 30) * 1000;
-    return new Promise<{ events: any[]; timedOut: boolean; observedAt: string }>((resolve, reject) => {
-      let settled = false;
-      let checking = false;
-      const finish = (events: any[], timedOut: boolean) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        this.significantEvents.off('change', check);
-        resolve({ events, timedOut, observedAt: new Date().toISOString() });
-      };
-      const fail = (error: unknown) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        this.significantEvents.off('change', check);
-        reject(error);
-      };
-      const check = () => {
-        if (settled || checking) return;
-        checking = true;
-        void snapshot()
-          .then((events) => {
-            if (events.length) finish(events, false);
-          })
-          .catch(fail)
-          .finally(() => {
-            checking = false;
-          });
-      };
-      const timer = setTimeout(() => finish([], true), timeoutMs);
-      this.significantEvents.on('change', check);
-      check(); // Subscribe before checking again so an event at the boundary is not missed.
-    });
+  waitForAgentEvents(input: WaitAgentEventsDto) {
+    return this.agentEvents.waitForAgentEvents(input);
   }
 
   async analyze(projectId: string, request: string) {
@@ -239,6 +101,7 @@ export class TaskOrchestratorService implements OnModuleInit {
   }
 
   async dispatchAnalysis(input: DispatchAnalysisDto) {
+    // Validate the selected app and launch one independent investigation session.
     const task = await this.requireTask(input.taskId);
     const application: any = await this.records.get(input.appId);
     if (application.kind !== 'app' || application.projectId !== task.projectId)
@@ -304,6 +167,7 @@ export class TaskOrchestratorService implements OnModuleInit {
   }
 
   async dispatchAssignment(taskId: string, stepId: string, dependencies: Record<string, any>) {
+    // Dispatch only a named step from the persisted, user-approved plan.
     const task = await this.requireTask(taskId);
     const step = task.data.approvedPlan?.steps?.find((candidate: any) => candidate.id === stepId);
     if (!step) throw new BadRequestException('stepId must identify an assignment in the explicitly approved plan');
@@ -388,6 +252,7 @@ export class TaskOrchestratorService implements OnModuleInit {
   }
 
   async status(taskId: string) {
+    // Reattach saved running sessions when App Server accepts a thread resume.
     const task = await this.requireTask(taskId);
     const [sessions, subtasks] = await Promise.all([
       this.sessionRecords.forTask(taskId, task.projectId || undefined),
@@ -423,6 +288,7 @@ export class TaskOrchestratorService implements OnModuleInit {
     questionMessageId?: string;
     answers?: Record<string, string[]>;
   }) {
+    // Answer a pending question or start a follow-up turn in a task-owned thread.
     await this.requireTask(input.taskId);
     const session = await this.records.get(input.sessionId);
     if (session.kind !== 'session' || session.data.taskId !== input.taskId)
@@ -665,6 +531,7 @@ export class TaskOrchestratorService implements OnModuleInit {
   }
 
   private async handleCodexEvent(event: any) {
+    // Turn completion updates the assignment; the orchestrator still judges its outcome.
     const handled = await this.sessionCoordinator.handleEvent(event);
     const session = handled?.session;
     if (session?.data.phase !== 'execution' || !session.data.subtaskId || !handled?.terminal?.turn) return;
@@ -690,6 +557,7 @@ export class TaskOrchestratorService implements OnModuleInit {
   }
 
   private async stepRepoPath(projectId: string, step: Step) {
+    // Resolve only registered directories selected by the plan, never check-command text.
     if (step.workingDirectory === 'repository' && !step.repositoryId)
       throw new BadRequestException(`Step ${step.id} selects the repository root but has no repositoryId`);
     if (step.workingDirectory === 'application' && !step.appId)

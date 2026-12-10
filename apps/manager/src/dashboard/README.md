@@ -11,4 +11,17 @@ Manager provides read-only HTTP data to the separate AgentPier frontend. The das
 
 An available dashboard does not prove that App Server control works; inspect the status details or use MCP `manager_status`. See the [frontend guide](../../../../apps/frontend/README.md) for the user interface and [MCP guide](../mcp/README.md) for control operations.
 
-Implementation: `DashboardController` delegates status and usage queries to the owning services.
+## Data path and file map
+
+The frontend requests status and records through `/dashboard/*`. `DashboardController` reads Manager records and profile definitions for display. Its status route gathers database, App Server, and backup-storage checks; the token route delegates aggregation to `TokenUsageService`. These HTTP responses are separate from the MCP control route, even when both read the same stored records.
+
+| File | Responsibility |
+| --- | --- |
+| `dashboard.module.ts` | Connects the read routes to Manager, profiles, backups, Codex, and token usage. |
+| `controllers/dashboard.controller.ts` | Serves status, record lists/details, agent profiles, and token aggregates. |
+| `dto/` | Validates record-list and record-detail requests. |
+| `../manager/services/manager.service.ts` | Supplies stored records and database connectivity. |
+| `../token-usage/services/token-usage.service.ts` | Supplies filtered consumption aggregates. |
+| `../../../../apps/frontend/` | Renders the human-facing dashboard. |
+
+The dashboard has no write endpoint. A displayed record may reflect the last saved state when Codex App Server is unreachable; use the status response and [session recovery](../sessions/README.md) to interpret it. See [MCP](../mcp/README.md) for control operations and [frontend guide](../../../../apps/frontend/README.md) for the screen layout.

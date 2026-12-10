@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ManagerService } from '../../manager/services/manager.service';
 import { ManageApplicationsDto } from '../dto/manage-applications.dto';
 
+// Enforces project ownership and app/repository field rules for configuration changes.
 @Injectable()
 export class ApplicationService {
   constructor(private readonly records: ManagerService) {}

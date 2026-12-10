@@ -1,6 +1,6 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
 
-import { McpController } from '../controllers/mcp.controller';
+import { createMcpController } from './mcp-controller.fixture';
 
 describe('MCP tool annotations', () => {
   const expected = {
@@ -42,7 +42,7 @@ describe('MCP tool annotations', () => {
   } as const;
 
   it('advertises reviewed annotations for every MCP tool', async () => {
-    const controller = new McpController(
+    const controller = createMcpController(
       {} as any,
       {} as any,
       {} as any,

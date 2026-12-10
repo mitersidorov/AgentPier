@@ -10,6 +10,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { LoggingService } from '../../logging/services/logging.service';
 
+// Contains S3 object transport and configuration checks for database backups.
 @Injectable()
 export class S3StorageService {
   private readonly s3Client: S3Client | null;
