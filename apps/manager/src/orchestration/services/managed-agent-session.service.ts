@@ -140,7 +140,7 @@ export class ManagedAgentSessionService {
     const context = await this.records.getProjectContext(projectId);
     const developer = await this.instructions();
     const releaseHandoff = step.releaseOperations
-      ? `Explicitly approved release operations (only these targets): ${JSON.stringify(step.releaseOperations)}. All other publication operations remain forbidden. Preserve unrelated work; inspect the exact staged diff before committing. Report blocked operations, never bypass sandbox restrictions.`
+      ? `Approved releaseOperations: ${JSON.stringify(step.releaseOperations)}. These exact operations are authorized independently of optional host capabilities (Docker). Perform only these targets; preserve unrelated work and inspect the exact staged diff before committing.`
       : 'Do not push, commit, open PRs, submit reviews, or merge.';
     const applicationContext = application
       ? `Application: ${application.data.name || application.name} (${application.id})\nPurpose: ${application.data.purpose || ''}\nConfigured local port: ${application.data.localPort ?? 'not set'}\nApplication working directory: ${cwd}`
@@ -159,13 +159,14 @@ export class ManagedAgentSessionService {
       `User-selected target branch: ${branch}`,
       `Branch at dispatch: ${currentBranch || '(detached or unavailable)'}`,
       `Current working directory: ${cwd}`,
-      `Approved execution capabilities: ${(step.executionCapabilities || []).join(', ') || 'none'}`,
+      `Optional host capabilities (Docker only): ${(step.executionCapabilities || []).join(', ') || 'none'}`,
+      `Approved release operations: ${step.releaseOperations ? JSON.stringify(step.releaseOperations) : 'none'}`,
     ].join('\n');
     const developerInstructions = [
       developer,
       this.contextText(context),
       `Managed execution context (already persisted and approved):\n${managedContext}`,
-      `Implement approved step "${step.title}" on the explicitly user-selected target branch ${branch}. First inspect checkout state and existing changes. If the exact selected branch exists locally or on the configured remote and is not checked out, select that branch before editing. Do not stop merely because it was not checked out at dispatch, and do not select a substitute. If it does not exist anywhere, ask whether to create that exact named branch. Preserve pre-existing uncommitted changes: ${preexistingChanges || '(clean)'}. ${releaseHandoff}`,
+      `Implement approved step "${step.title}" on the explicitly user-selected target branch ${branch}. First inspect checkout state and existing changes. If the exact selected branch exists locally or on the configured remote and is not checked out, select that branch before editing. Do not stop merely because it was not checked out at dispatch, and do not select a substitute. If it does not exist anywhere, ask whether to create that exact named branch. Preserve pre-existing uncommitted changes: ${preexistingChanges || '(clean)'}. ${releaseHandoff} With approved releaseOperations, absence of Docker host capability does not prohibit authorized git/gh operations.`,
       'The orchestrator will not edit project files. Report tool and environment limits as evidence. Choose implementation details and verification order only within this approved scope; preserve read-only and release constraints.',
       'This managed step is already part of a persisted, user-approved plan. Do not call AgentPier MCP tools such as execute_task or get_task_status, and do not ask the user to repeat either ID or plan approval. Work directly in the supplied directory and run the listed checks.',
       dockerSocketPath
@@ -221,7 +222,7 @@ export class ManagedAgentSessionService {
         return `\nOrchestrator-provided context for ${key}${truncated ? ' (truncated)' : ''}:\n${value.slice(0, 3500)}`;
       })
       .join('\n');
-    const prompt = `Implement this approved task step directly; the parent task is already approved.\n\nPersisted taskId: ${taskId}\nPersisted subtaskId: ${subtask.id}\nSelected profile: ${profile.role || profileId}\nSelected application: ${application ? `${application.data.name || application.name} (${application.id})` : 'repository-level assignment'}\nAbsolute working directory: ${cwd}\nUser-selected target branch: ${branch}\nObjective: ${step.title}\n\nAllowed scope:\n${step.description}\n\nConstraints:\nOnly implement this approved assignment. Preserve unrelated changes. Do not ask for IDs or approval already included here, and do not recursively call execute_task/get_task_status. Do not commit, push, open PRs, submit reviews, or merge unless explicit capabilities above authorize them.\n\nExpected checks:\n${(step.checks || []).join('\n') || '(No explicit checks)'}\n\nOrchestrator-provided dependency/context records (statuses and outcomes are preserved as supplied):\n${dependencyText || '(No dependencies)'}\n\nFollow local project instructions. Run relevant checks and update docs only as requested by the approved plan. Leave changes in the local working tree for review. Finish with a concise status, changed files, checks, and environment limits.`;
+    const prompt = `Implement this approved task step directly; the parent task is already approved.\n\nPersisted taskId: ${taskId}\nPersisted subtaskId: ${subtask.id}\nSelected profile: ${profile.role || profileId}\nSelected application: ${application ? `${application.data.name || application.name} (${application.id})` : 'repository-level assignment'}\nAbsolute working directory: ${cwd}\nUser-selected target branch: ${branch}\nObjective: ${step.title}\n\nAllowed scope:\n${step.description}\n\nApproved releaseOperations: ${step.releaseOperations ? JSON.stringify(step.releaseOperations) : 'none'}\n\nConstraints:\nOnly implement this approved assignment. Preserve unrelated changes. Do not ask for IDs or approval already included here, and do not recursively call execute_task/get_task_status. Approved releaseOperations (not optional host capabilities) independently authorize only the exact listed release operations; no releaseOperations means do not publish.\n\nExpected checks:\n${(step.checks || []).join('\n') || '(No explicit checks)'}\n\nOrchestrator-provided dependency/context records (statuses and outcomes are preserved as supplied):\n${dependencyText || '(No dependencies)'}\n\nFollow local project instructions. Run relevant checks and update docs only as requested by the approved plan. ${step.releaseOperations ? 'Complete only the approved release operations.' : 'Leave changes in the local working tree for review.'} Finish with a concise status, changed files, checks, and environment limits.`;
     const turn = await this.codex.startTurn({
       threadId: started.threadId,
       cwd,

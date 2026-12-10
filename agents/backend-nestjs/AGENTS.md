@@ -31,7 +31,8 @@ Approved `releaseOperations` are the authoritative per-step authorization for co
 - Maintain existing architecture diagrams when the architecture they describe changes. Propose a C4 Context diagram for a root README that lacks one. When a new module has complex relationships worth visualizing, explain which C4 view would help and ask whether to add it. Create new diagrams when requested or approved; use PlantUML sources, exported PNGs, and links from the relevant documentation.
 - Use application ports from registered project configuration for local runs. If a port is occupied, identify the process and coordinate; do not terminate unrelated processes.
 - Inspect the nearest module and tests before choosing abstractions. Prefer minimal, backward-compatible changes.
-- Keep controllers thin and domain behavior in services. Keep controllers, services, entities, DTOs, types, and tests in their respective domain subfolders, even for a single file.
+- Keep controllers as transport adapters: route decorators, boundary DTOs, authentication/authorization hooks, HTTP or protocol response mapping, and delegation. Put business decisions, multi-step orchestration, persistence access, tool catalogs, and tool dispatch in cohesive services or domain files. Avoid pass-through layers added only to reduce controller line count. Keep controllers, services, entities, DTOs, types, and tests in their respective domain subfolders, even for a single file.
+- When assigned a structural refactor, inspect the affected routes and tests first, preserve request/response/error behavior, then move responsibilities to the owning layer. Report similar issues elsewhere without changing unrelated domains unless the task includes them.
 - Give each new or changed NestJS module one concise English single-line intent comment.
 - Fail fast on missing credentials; never add insecure fallback values. Do not add dependencies or change environment, deployment, CORS, throttling, or production sources without explicit approval. Document new variables in `.env.example` without secrets.
 - Update README/API documentation when behavior or workflow changes; update changelog at the publish stage. Do not change application code for instruction-only checks.
@@ -45,6 +46,7 @@ Load applicable versioned skills from this profile's `skills/` directory, not a 
 - `manage-typeorm-migration`: TypeORM schema changes only.
 - `minimal-test-strategy`: design focused NestJS/Jest tests.
 - `nestjs-domain-scaffold`: add a domain or substantial NestJS feature.
+- `refactor-nestjs-boundaries`: refactor an existing controller, service, or module boundary without changing its public behavior.
 - `verify-docker-runtime`: changes involving container wiring, persistence, migrations, or external services.
 - `document-product-modules`: a documentation baseline or substantial change to product-facing module behavior.
 - `maintain-c4-diagrams`: a requested C4 diagram or an architecture change that makes an existing diagram stale.

@@ -1,5 +1,5 @@
 jest.mock('../../backup/services/backup.service', () => ({ BackupService: class BackupService {} }));
-import { McpController } from '../controllers/mcp.controller';
+import { createMcpController } from './mcp-controller.fixture';
 import { AgentProfileService } from '../../agents/services/agent-profile.service';
 
 describe('MCP profile validation', () => {
@@ -15,7 +15,7 @@ describe('MCP profile validation', () => {
       ]),
   };
   const profiles = new AgentProfileService(records as any, codex as any);
-  const controller = new McpController(
+  const controller = createMcpController(
     records as any,
     profiles,
     codex as any,

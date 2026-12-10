@@ -11,4 +11,4 @@ The Manager exposes AgentPier to an external orchestrator through a local Stream
 
 MCP is served directly by Manager, normally at `http://localhost:3100/mcp`. A hosted client needs a separately configured supported tunnel; AgentPier does not create one. For tool names, parameters, and examples, see [MCP contracts](../../../../docs/mcp.md).
 
-Implementation: `McpController` is the transport boundary and delegates to domain services.
+Implementation: `McpController` only adapts HTTP requests and responses. `McpProtocolService` handles JSON-RPC envelopes, `McpToolArgumentsService` validates tool arguments, `McpToolService` dispatches calls to the owning domain services, and `catalog/mcp-tool-catalog.ts` defines the advertised tools and schemas. Tool names and response contracts remain independent of this internal layout.

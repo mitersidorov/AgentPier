@@ -1,3 +1,3 @@
 # GitHub integration boundary
 
-The MVP stores Git remote URLs and performs local status, branch and diff operations through Git on the Mac. It does not use GitHub credentials and does not push, open pull requests, merge, clone, or call the GitHub API. A separately connected GitHub MCP can be used for remote GitHub data when available; it is not required for local task execution.
+Manager has no GitHub API client or release API. It stores Git remote URLs and performs local status, branch and diff operations through Git on the Mac. This does not prohibit an authorized managed execution from using installed host `git`/`gh`: the approved step must explicitly include the exact `releaseOperations`, and actual host tools, authentication, network and sandbox permissions still apply. Without explicit release scope, managed turns must not publish. A separately connected GitHub MCP can provide remote GitHub data when available; it is not required for local task execution.

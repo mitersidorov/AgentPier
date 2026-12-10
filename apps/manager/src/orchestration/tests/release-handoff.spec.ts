@@ -4,10 +4,17 @@ import { TaskOrchestratorService } from '../services/task-orchestrator.service';
 describe('release handoff', () => {
   const runStep = async (targetBranch: string, releaseOperations?: any[]) => {
     const task = { id: 'task-12345678', kind: 'task', projectId: 'project-1', data: { originalRequest: 'request' } };
-    const subtask = { id: 'subtask-1', data: {} };
+    const subtask = { id: 'subtask-1', kind: 'subtask', data: {} };
+    const session = { id: 'session-1', kind: 'session', data: { status: 'running' } };
     const records = {
-      get: jest.fn().mockResolvedValue(task),
-      update: jest.fn().mockResolvedValue(subtask),
+      get: jest
+        .fn()
+        .mockImplementation(async (id: string) => (id === session.id ? session : id === subtask.id ? subtask : task)),
+      update: jest.fn().mockImplementation(async (id: string, data: any) => {
+        if (id === session.id) session.data = data;
+        else subtask.data = data;
+        return id === session.id ? session : subtask;
+      }),
       getProjectContext: jest.fn().mockResolvedValue({
         project: { data: {} },
         applications: [],
@@ -15,7 +22,10 @@ describe('release handoff', () => {
         instructions: [],
         confirmedMemory: [],
       }),
-      create: jest.fn().mockResolvedValue({ id: 'session-1', data: {} }),
+      create: jest.fn().mockImplementation(async (_kind: string, data: any) => {
+        session.data = data;
+        return session;
+      }),
     };
     const codex = {
       events: new EventEmitter(),
@@ -42,6 +52,7 @@ describe('release handoff', () => {
       {
         id: 'step-1',
         title: 'change',
+        profile: 'backend-nestjs',
         description: 'change it',
         targetBranch,
         releaseOperations,
@@ -63,7 +74,11 @@ describe('release handoff', () => {
     const operations = [{ type: 'push', remote: 'origin', ref: 'feature/work' }];
     const release = await runStep('feature/work', operations);
     const instructions = release.codex.startThread.mock.calls[0][0].developerInstructions;
-    expect(instructions).toContain('Explicitly approved release operations (only these targets):');
+    expect(instructions).toContain('Approved releaseOperations:');
+    expect(instructions).toContain('absence of Docker host capability does not prohibit authorized git/gh operations');
+    expect(instructions).toContain('Optional host capabilities (Docker only): none');
+    expect(instructions).toContain('Approved release operations: ' + JSON.stringify(operations));
+    expect(release.codex.startTurn.mock.calls[0][0].prompt).toContain(JSON.stringify(operations));
     expect(instructions).toContain(JSON.stringify(operations));
     expect(release.codex.startTurn.mock.calls[0][0].releaseOperations).toEqual(operations);
     expect(release.records.create).toHaveBeenCalledWith(

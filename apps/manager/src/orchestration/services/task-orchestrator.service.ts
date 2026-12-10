@@ -131,8 +131,8 @@ export class TaskOrchestratorService implements OnModuleInit {
           const completedAt = Date.parse(session.data.completedAt || 0);
           const recentFollowUp = Boolean(
             session.data.followUpTurnId &&
-              session.data.completedTurnId === session.data.followUpTurnId &&
-              Date.now() - completedAt < 300000,
+            session.data.completedTurnId === session.data.followUpTurnId &&
+            Date.now() - completedAt < 300000,
           );
           const unreviewed =
             session.data.phase === 'execution'
