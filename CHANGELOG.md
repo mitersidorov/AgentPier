@@ -5,6 +5,15 @@ Each entry is tagged with the branch it was made on.
 
 ---
 
+## [Unreleased] — fix/manager-heap-oom
+
+### Fixed
+- Stopped persisting raw Codex notifications and partial message deltas, which had created over a million unused MySQL records and made event waits load excessive data.
+- Changed message and pending-question reads to select only the relevant records in MySQL.
+- Streamed database backups and optional restore verification through temporary gzip files instead of buffering entire tables in the Manager heap.
+
+---
+
 ## [Unreleased] — feat/mcp-sdk-migration
 
 ### Updated

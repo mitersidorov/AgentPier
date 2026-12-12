@@ -11,6 +11,6 @@ export class SessionService {
   }
 
   async messagesForTask(taskId: string) {
-    return (await this.records.list('agent-message')).filter((row) => row.data.taskId === taskId);
+    return this.records.listTaskMessages(taskId);
   }
 }

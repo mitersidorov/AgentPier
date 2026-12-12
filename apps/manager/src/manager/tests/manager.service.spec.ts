@@ -147,6 +147,21 @@ describe('ManagerService workflow safeguards', () => {
     expect(records.save).not.toHaveBeenCalled();
   });
 
+  it('allows token-usage table names in backup results without weakening nested secret checks', async () => {
+    await expect(
+      service.create('backup', {
+        status: 'succeeded',
+        tableCounts: { codex_token_cursors: 12 },
+        restore: { tables: { codex_token_cursors: { expectedRows: 12, restoredRows: 12 } } },
+      }),
+    ).resolves.toMatchObject({ kind: 'backup' });
+    await expect(
+      service.create('backup', {
+        tableCounts: { codex_token_cursors: { password: 'unsafe' } },
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('returns only confirmed project instructions in launch context', async () => {
     const project = { id: 'project-1', kind: 'project', data: { instructions: 'legacy', constraints: 'legacy-only' } };
     const repository = {

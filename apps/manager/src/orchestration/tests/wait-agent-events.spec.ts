@@ -15,6 +15,7 @@ describe('wait_for_agent_events', () => {
     const records = {
       get: jest.fn(async (id: string) => (id === taskId ? { kind: 'task', id, projectId } : { kind: 'project', id })),
       listActiveSessions: jest.fn(async () => []),
+      listPendingQuestions: jest.fn(async () => []),
       list: jest.fn(async (kind: string, selectedProjectId: string) =>
         kind === 'session'
           ? sessions.filter((session) => session.projectId === selectedProjectId)

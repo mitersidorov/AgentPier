@@ -55,15 +55,19 @@ export class ManagerRecordPolicyService {
     );
   }
 
-  assertNoSecrets(value: unknown): void {
+  assertNoSecrets(value: unknown, kind?: string, path: string[] = []): void {
     // Traverse nested JSON because Manager records can store arbitrary data objects.
     if (!value || typeof value !== 'object') return;
     for (const [key, child] of Object.entries(value)) {
-      if (/(password|secret|token|api[_-]?key|credential|private[_-]?key)/i.test(key))
+      const backupTableName =
+        kind === 'backup' &&
+        ((path.length === 1 && path[0] === 'tableCounts') ||
+          (path.length === 2 && path[0] === 'restore' && path[1] === 'tables'));
+      if (!backupTableName && /(password|secret|token|api[_-]?key|credential|private[_-]?key)/i.test(key))
         throw new BadRequestException(`Sensitive field "${key}" cannot be stored in Manager records`);
       if (typeof child === 'string' && this.containsCredential(child))
         throw new BadRequestException('A value resembling a credential cannot be stored in Manager records');
-      if (child && typeof child === 'object') this.assertNoSecrets(child);
+      if (child && typeof child === 'object') this.assertNoSecrets(child, kind, [...path, key]);
     }
   }
 

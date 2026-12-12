@@ -91,7 +91,7 @@ export class AgentEventService {
       const [sessions, subtasks, messages] = await Promise.all([
         this.records.list('session', input.projectId),
         this.records.list('subtask', input.projectId),
-        this.records.list('agent-message', input.projectId),
+        this.records.listPendingQuestions(input.projectId),
       ]);
       const owned = new Set(
         subtasks.filter((row) => row.data.taskId === input.taskId || !input.taskId).map((row) => row.id),

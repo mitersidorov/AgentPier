@@ -31,7 +31,7 @@ describe('TaskOrchestratorService notifications', () => {
     return { session, persisted, records, service };
   };
 
-  it('keeps the process alive when an app-server notification cannot be persisted', async () => {
+  it('ignores streaming deltas without writing them to MySQL', async () => {
     const events = new EventEmitter();
     const session = {
       id: 'session-1',
@@ -55,12 +55,13 @@ describe('TaskOrchestratorService notifications', () => {
     });
     await new Promise((resolve) => setImmediate(resolve));
 
-    expect(log).toHaveBeenCalledWith('Failed to process a Codex app-server notification');
-    expect(log).not.toHaveBeenCalledWith(expect.stringContaining('sensitive event payload'));
+    expect(records.create).not.toHaveBeenCalled();
+    expect(records.findSessionByThreadId).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
     log.mockRestore();
   });
 
-  it('processes turn/error and completes waiters safely when event journaling fails', async () => {
+  it('processes turn/error and completes waiters when final-message persistence fails', async () => {
     const turnId = 'turn-1';
     const session = {
       id: 'session-1',
@@ -86,7 +87,12 @@ describe('TaskOrchestratorService notifications', () => {
 
     await (service as any).handleCodexEvent({
       method: 'turn/error',
-      params: { threadId: 'thread-1', turnId, error: { message: 'failed with sk-12345678901234567890' } },
+      params: {
+        threadId: 'thread-1',
+        turnId,
+        error: { message: 'failed with sk-12345678901234567890' },
+        items: [{ type: 'agentMessage', text: 'Work stopped' }],
+      },
     });
 
     expect(session.data.status).toBe('failed');
@@ -95,7 +101,7 @@ describe('TaskOrchestratorService notifications', () => {
     expect(resolveTurn).toHaveBeenCalledWith({
       turn: expect.objectContaining({ id: turnId, status: 'failed' }),
     });
-    expect(warning).toHaveBeenCalledWith('Failed to persist a Codex app-server event');
+    expect(warning).toHaveBeenCalledWith('Failed to persist a final agent message');
     expect(warning).not.toHaveBeenCalledWith(expect.stringContaining('sk-12345678901234567890'));
     warning.mockRestore();
   });
@@ -107,7 +113,7 @@ describe('TaskOrchestratorService notifications', () => {
     );
   });
 
-  it('persists useful agent-message deltas while redacting nested private keys', async () => {
+  it('does not persist raw App Server events or partial agent messages', async () => {
     const { persisted, records, service } = makeEventHarness();
     const warning = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
@@ -122,26 +128,13 @@ describe('TaskOrchestratorService notifications', () => {
       },
     });
 
-    const event = persisted.find(({ kind }) => kind === 'agent-event')!;
-    const message = persisted.find(({ kind }) => kind === 'agent-message')!;
-    expect(event.data.params.metadata).toEqual({ provider: {} });
-    expect(event.data.params.apiToken).toBeUndefined();
-    expect(message.data).toMatchObject({
-      taskId: 'task-1',
-      sessionId: 'session-1',
-      threadId: 'thread-1',
-      kind: 'delta',
-      text: 'Reviewed the requested module.',
-      status: 'streaming',
-    });
-    expect(JSON.stringify(persisted)).not.toContain('private-material');
-    expect(JSON.stringify(persisted)).not.toContain('ghp_123456789012345678901234567890123456');
-    expect(records.findSessionByThreadId).toHaveBeenCalledWith('thread-1');
+    expect(persisted).toEqual([]);
+    expect(records.findSessionByThreadId).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
     warning.mockRestore();
     error.mockRestore();
-    expect(records.create).toHaveBeenCalledTimes(2);
+    expect(records.create).not.toHaveBeenCalled();
   });
 
   it('stores safe user questions and transitions the session to waiting_for_user', async () => {
@@ -198,6 +191,12 @@ describe('TaskOrchestratorService notifications', () => {
       result: 'Implementation review completed; token=[REDACTED]',
     });
     expect(records.update).toHaveBeenCalledWith('session-1', session.data);
+    expect(persisted).toEqual([
+      expect.objectContaining({
+        kind: 'agent-message',
+        data: expect.objectContaining({ kind: 'final', text: 'Implementation review completed; token=[REDACTED]' }),
+      }),
+    ]);
     expect(resolveTurn).toHaveBeenCalledWith({
       turn: expect.objectContaining({ id: 'turn-1', status: 'completed' }),
     });

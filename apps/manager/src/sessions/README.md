@@ -1,11 +1,11 @@
 # Managed sessions and messages
 
-A managed session connects a task or assignment to a Codex App Server thread and turn. AgentPier stores the profile, selected application, effective model, instruction versions, status, messages, events, and reported result so work can be inspected after an interruption.
+A managed session connects a task or assignment to a Codex App Server thread and turn. AgentPier stores the profile, selected application, effective model, instruction versions, status, significant messages, and reported result so work can be inspected after an interruption.
 
 ## Current behavior
 
 - Each new analysis or assignment starts in a fresh thread; AgentPier does not take over an existing personal Codex session. Analysis is read-only; approved implementation runs under the task's selected branch and scope.
-- Agent messages and user-input questions are recorded. The orchestrator can answer a pending question or send a follow-up message to a task-owned session.
+- Pending questions, messages sent to agents, and final agent messages are recorded. Partial text deltas and raw App Server notifications are processed without being copied into MySQL. The orchestrator can answer a pending question or send a follow-up message to a task-owned session.
 - On Manager restart, saved active sessions are detached and reconciled with App Server turns. Confirmed running turns can be reattached; terminal turns are recorded. A session with an unknown actual state is not treated as successfully completed.
 - The dashboard counts only attached running sessions as active work. Session status and recent messages remain available even when a turn cannot be reconnected.
 
@@ -13,7 +13,7 @@ Technical turn completion and the orchestrator's acceptance of a task are distin
 
 ## Lifecycle and file map
 
-An analysis or assignment creates a new Codex thread and a Manager session record linking the thread to its task, profile, and selected application. Codex notifications update turn status, messages, questions, and results through `CodexSessionCoordinatorService`. A follow-up message starts another turn in the same task-owned thread and updates the saved turn ID; it does not create a new assignment unless the orchestrator asks for one.
+An analysis or assignment creates a new Codex thread and a Manager session record linking the thread to its task, profile, and selected application. Codex notifications update turn status, questions, and final results through `CodexSessionCoordinatorService`. `get_agent_messages` returns saved significant messages without streaming deltas. A follow-up message starts another turn in the same task-owned thread and updates the saved turn ID; it does not create a new assignment unless the orchestrator asks for one.
 
 After a Manager restart, saved active sessions are marked detached. `AgentEventService` asks App Server for the saved or latest turn and records a confirmed running, terminal, or unknown state. `wait_for_agent_events` reads persisted session state, so a completion immediately before subscription can still be found. A timeout reports no observed event; it does not prove that the agent is still running.
 
