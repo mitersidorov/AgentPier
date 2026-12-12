@@ -8,6 +8,10 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
 } from '@aws-sdk/client-s3';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { LoggingService } from '../../logging/services/logging.service';
 
 // Contains S3 object transport and configuration checks for database backups.
@@ -124,6 +128,33 @@ export class S3StorageService {
     }
   }
 
+  async uploadFromFile(params: {
+    key: string;
+    path: string;
+    contentType: string;
+    metadata?: Record<string, string>;
+  }): Promise<void> {
+    this.assertConfigured();
+    const { key, path, contentType, metadata } = params;
+    const { size } = await stat(path);
+    try {
+      await this.s3Client!.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: createReadStream(path),
+          ContentLength: size,
+          ContentType: contentType,
+          Metadata: metadata,
+        }),
+      );
+      this.logger.info('File uploaded to S3', { key, bucket: this.bucket });
+    } catch {
+      this.logger.error(`S3 upload failed for key: ${key}`);
+      throw new InternalServerErrorException({ message: `S3 upload failed for key: ${key}`, errorCode: 'S3_ERROR' });
+    }
+  }
+
   async deleteFile(key: string): Promise<void> {
     this.assertConfigured();
 
@@ -157,6 +188,17 @@ export class S3StorageService {
       const result = await this.s3Client!.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
       if (!result.Body) throw new Error('Empty object body');
       return Buffer.from(await result.Body.transformToByteArray());
+    } catch {
+      throw new InternalServerErrorException({ message: 'S3 download failed', errorCode: 'S3_ERROR' });
+    }
+  }
+
+  async downloadToFile(key: string, path: string): Promise<void> {
+    this.assertConfigured();
+    try {
+      const result = await this.s3Client!.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      if (!result.Body) throw new Error('Empty object body');
+      await pipeline(Readable.from(result.Body as AsyncIterable<Uint8Array>), createWriteStream(path));
     } catch {
       throw new InternalServerErrorException({ message: 'S3 download failed', errorCode: 'S3_ERROR' });
     }

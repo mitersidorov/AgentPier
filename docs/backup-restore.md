@@ -4,13 +4,13 @@ Manager writes scheduled and requested MySQL snapshots to the configured remote 
 
 Each backup operation:
 
-1. Opens a repeatable-read MySQL transaction and captures table definitions and rows.
-2. Encodes binary/date values, serializes and gzips the snapshot, then computes SHA-256.
-3. Uploads the compressed snapshot to the configured bucket with the checksum as object metadata.
+1. Opens a repeatable-read MySQL transaction and streams table definitions and rows into a temporary gzip file.
+2. Encodes binary/date values as line-delimited JSON and computes the compressed file's SHA-256 checksum.
+3. Streams the compressed file to the configured bucket with the checksum as object metadata.
 4. Saves an operation record with status, timing, object key, size, checksum, and sanitized errors.
 5. Keeps the newest `BACKUP_RETENTION_COUNT` objects (5 by default) and deletes older ones.
 
-For a full round trip, call MCP `backup_database` with `verifyRestore: true`. Manager downloads the uploaded object, validates SHA-256, restores it into the isolated `agentpier_restore_test` database, then compares row counts and normalized content checksums for every table.
+For a full round trip, call MCP `backup_database` with `verifyRestore: true`. Manager downloads the uploaded object to a temporary file, validates SHA-256, restores it into the isolated `agentpier_restore_test` database, then compares row counts and content checksums for every table. The current archive format is `agentpier-logical-mysql-v2` (`.jsonl.gz`); older `.json.gz` objects remain in the bucket until normal retention removes them.
 
 Compose creates the isolated restore database and grants access on first initialization. On an already initialized MySQL volume, run:
 

@@ -60,6 +60,26 @@ export class ManagerService {
     return query.take(limit).getMany();
   }
 
+  listTaskMessages(taskId: string) {
+    return this.records
+      .createQueryBuilder('record')
+      .where('record.kind = :kind', { kind: 'agent-message' })
+      .andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.taskId')) = :taskId", { taskId })
+      .andWhere("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.kind')), '') <> 'delta'")
+      .orderBy('record.createdAt', 'ASC')
+      .getMany();
+  }
+
+  listPendingQuestions(projectId: string) {
+    return this.records
+      .createQueryBuilder('record')
+      .where('record.kind = :kind', { kind: 'agent-message' })
+      .andWhere('record.projectId = :projectId', { projectId })
+      .andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.kind')) = 'question'")
+      .andWhere("JSON_UNQUOTE(JSON_EXTRACT(record.data, '$.status')) = 'pending'")
+      .getMany();
+  }
+
   async searchTasks(input: {
     projectId: string;
     query?: string;
@@ -131,7 +151,7 @@ export class ManagerService {
   async create(kind: string, body: Record<string, any>, projectId?: string) {
     this.policy.validateKind(kind);
     const data = { ...body };
-    this.policy.assertNoSecrets(data);
+    this.policy.assertNoSecrets(data, kind);
     const name = typeof data.name === 'string' ? data.name : null;
     if (kind === 'app' || kind === 'repository') await this.policy.validateLocalPath(data.path, projectId);
     if (kind === 'project' && data.path) await this.policy.validateLocalPath(data.path);
@@ -149,7 +169,7 @@ export class ManagerService {
       ...row.data,
       ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
     };
-    this.policy.assertNoSecrets(data);
+    this.policy.assertNoSecrets(data, row.kind);
     if (['app', 'repository', 'project'].includes(row.kind) && data.path)
       await this.policy.validateLocalPath(data.path, row.projectId || undefined);
     if (row.kind === 'repository' && data.remoteUrl) this.policy.validateRemoteUrl(data.remoteUrl);

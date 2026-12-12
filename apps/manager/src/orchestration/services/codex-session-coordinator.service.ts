@@ -36,28 +36,13 @@ export class CodexSessionCoordinatorService {
   }
 
   async handleEvent(event: any) {
-    // Journal useful notifications, then update session state for questions and terminal turns.
+    // Persist only questions and final turn results; raw App Server events are transient.
     const method = event.method;
+    if (!['item/tool/requestUserInput', 'turn/completed', 'turn/error'].includes(method)) return null;
     const rawParams = event.params || {};
     const params = this.redact(rawParams);
     const session = await this.records.findSessionByThreadId(params.threadId);
     if (!session) return null;
-    try {
-      await this.records.create(
-        'agent-event',
-        {
-          taskId: session.data.taskId,
-          sessionId: session.id,
-          threadId: params.threadId,
-          method,
-          params,
-          receivedAt: new Date().toISOString(),
-        },
-        session.projectId || undefined,
-      );
-    } catch {
-      this.logger.warn('Failed to persist a Codex app-server event');
-    }
     if (method === 'item/tool/requestUserInput') {
       await this.records.create(
         'agent-message',
@@ -78,24 +63,6 @@ export class CodexSessionCoordinatorService {
       await this.records.update(session.id, session.data);
       return null;
     }
-    if (method === 'item/agentMessage/delta') {
-      await this.records.create(
-        'agent-message',
-        {
-          taskId: session.data.taskId,
-          sessionId: session.id,
-          threadId: params.threadId,
-          direction: 'agent_to_user',
-          kind: 'delta',
-          text: this.redact(rawParams.delta),
-          status: 'streaming',
-          createdAt: new Date().toISOString(),
-        },
-        session.projectId || undefined,
-      );
-      return null;
-    }
-    if (method !== 'turn/completed' && method !== 'turn/error') return null;
     const turn = params.turn || params;
     const turnId = turn?.id || params.turnId || session.data.turnId;
     const status =
@@ -106,19 +73,44 @@ export class CodexSessionCoordinatorService {
           : turn?.status === 'interrupted'
             ? 'cancelled'
             : 'failed';
+    const result = this.extractText(turn);
+    const alreadyCompleted = session.data.completedTurnId === turnId && session.data.status === status;
     session.data = {
       ...session.data,
       status,
       completedTurnId: turnId,
-      result: this.extractText(turn),
+      result,
       completedAt: new Date().toISOString(),
       error: this.redact(turn?.error) || null,
     };
     await this.records.update(session.id, session.data);
+    if (result && !alreadyCompleted) {
+      try {
+        await this.records.create(
+          'agent-message',
+          {
+            taskId: session.data.taskId,
+            sessionId: session.id,
+            threadId: params.threadId,
+            turnId,
+            direction: 'agent_to_user',
+            kind: 'final',
+            text: result,
+            status,
+            createdAt: new Date().toISOString(),
+          },
+          session.projectId || undefined,
+        );
+      } catch {
+        this.logger.warn('Failed to persist a final agent message');
+      }
+    }
     const safeTurn = { ...turn, id: turnId, status, error: this.redact(turn?.error), items: this.redact(turn?.items) };
     if (turnId) {
       const terminal = { turn: safeTurn };
       this.terminalTurns.set(turnId, terminal);
+      const expiry = setTimeout(() => this.terminalTurns.delete(turnId), 60000);
+      expiry.unref();
       for (const resolve of this.waiters.get(turnId) || []) resolve(terminal);
       this.waiters.delete(turnId);
     }
