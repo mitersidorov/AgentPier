@@ -5,30 +5,20 @@ Each entry is tagged with the branch it was made on.
 
 ---
 
-## [Unreleased] — fix/manager-heap-oom
+## [0.3.1] — 2026-12-12
 
 ### Fixed
-- Stopped persisting raw Codex notifications and partial message deltas, which had created over a million unused MySQL records and made event waits load excessive data.
-- Changed message and pending-question reads to select only the relevant records in MySQL.
-- Streamed database backups and optional restore verification through temporary gzip files instead of buffering entire tables in the Manager heap.
-
----
-
-## [Unreleased] — feat/mcp-sdk-migration
+- On `fix/manager-heap-oom`, stopped persisting raw Codex notifications and partial message deltas, which had created over a million unused MySQL records and made event waits load excessive data.
+- On `fix/manager-heap-oom`, changed message and pending-question reads to select only the relevant records in MySQL.
+- On `fix/manager-heap-oom`, streamed database backups and optional restore verification through temporary gzip files instead of buffering entire tables in the Manager heap.
 
 ### Updated
-- Moved the MCP transport and protocol handling to the official NestJS MCP SDK on NestJS 12 while retaining the 35 tool contracts and domain dispatch.
-- Kept legacy and current MCP client coverage, and aligned token-usage schemas with supported filters.
-
----
-
-## [Unreleased] — fix/backend-domain-structure
-
-### Updated
-- Split MCP transport, JSON-RPC handling, tool catalog, and tool dispatch into clear boundaries without changing tool contracts.
-- Clarified managed-agent release-operation handoff and the related instructions, documentation, and tests.
-- Expanded Backend Developer guidance for thin NestJS controllers and behavior-preserving structural refactors.
-- Separated Manager record validation and project deletion from persistence, and moved event waiting and detached-session reconciliation out of task orchestration. Added a route check for every advertised MCP tool.
+- On `feat/mcp-sdk-migration`, moved the MCP transport and protocol handling to the official NestJS MCP SDK on NestJS 12 while retaining the 35 tool contracts and domain dispatch.
+- On `feat/mcp-sdk-migration`, kept legacy and current MCP client coverage, and aligned token-usage schemas with supported filters.
+- On `fix/backend-domain-structure`, split MCP transport, JSON-RPC handling, tool catalog, and tool dispatch into clear boundaries without changing tool contracts.
+- On `fix/backend-domain-structure`, clarified managed-agent release-operation handoff and the related instructions, documentation, and tests.
+- On `fix/backend-domain-structure`, expanded Backend Developer guidance for thin NestJS controllers and behavior-preserving structural refactors.
+- On `fix/backend-domain-structure`, separated Manager record validation and project deletion from persistence, and moved event waiting and detached-session reconciliation out of task orchestration. Added a route check for every advertised MCP tool.
 
 ---
 

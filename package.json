@@ -1,6 +1,6 @@
 {
   "name": "agentpier-manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Local project manager and MCP server for user-approved Codex workflows",
   "author": "",
   "private": true,

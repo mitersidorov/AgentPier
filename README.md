@@ -2,7 +2,7 @@
 
 AgentPier lets a Codex orchestrator coordinate independent local agents across projects. It keeps project configuration, agent profiles, tasks, session history, and observed token usage in one place. The orchestrator plans work and judges results; AgentPier handles the technical connection to Codex App Server and preserves what happened.
 
-The current version is **0.3.0**. The dashboard footer, Manager status, and MCP metadata use the version in `package.json`. See the [changelog](CHANGELOG.md) for release history. AgentPier is released under the [MIT License](LICENSE).
+The current version is **0.3.1**. The dashboard footer, Manager status, and MCP metadata use the version in `package.json`. See the [changelog](CHANGELOG.md) for release history. AgentPier is released under the [MIT License](LICENSE).
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/mitersidorov-agentpier-hh9pwy?v=2fa97726a10b7f5e285eedf59ae9da8a)](https://m8ven.ai/mcp/mitersidorov-agentpier-hh9pwy?s=readme)
 
